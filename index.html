@@ -1671,7 +1671,11 @@ function career(e,id,plan){
  const legacy=volume+dominance+mvp*3.2+fmvp*2.2+rings*1.1+firstTeam*1.4+(allNBA-firstTeam)*.7+stars*.45+dpoy*1.6+allDef*.5+titles*.6+peakYears*.4+(roy? .5:0);
  let rank;
  if(legacy>=42&&mvp>=4&&fmvp>=3&&rings>=4)rank=1;
- else rank=Math.max(2,Math.round(1250*Math.exp(-legacy*.145)/(1+Math.max(0,e.ovr-84)*.08)));
+ else{rank=Math.max(2,Math.round(1250*Math.exp(-legacy*.145)/(1+Math.max(0,e.ovr-84)*.08)));
+  if(rank<=5&&!(mvp>=3&&fmvp>=2))rank=6;
+  if(rank<=10&&mvp<2)rank=11;
+  if(rank<=25&&mvp<1&&fmvp<2)rank=26;
+  if(rank<=50&&stars<5)rank=51;}
  const tier=rank<=5?"历史前五级":rank<=10?"历史前十级":rank<=25?"历史前二十五级":rank<=50?"名人堂级":rank<=100?"准名人堂级":rank<=250?"全明星级":rank<=600?"首发级":"轮换级";
  const rankText=rank<=250?"#"+rank:rank<=600?"首发档":volume>=2?"稳定轮换档":"轮换边缘档";
  return {style,rankText,total,dominance,volume,health:e.health,goat:e.goat,route:e.route.label,best,rows,rings,mvp,fmvp,stars,allNBA,firstTeam,allDef,dpoy,roy,titles,rank,tier,len}
