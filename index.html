@@ -1513,7 +1513,7 @@ $("redo").onclick=()=>{
  if(spinning||changed.size>=2)return;
  const hint=(()=>{if(!finished())return[];const base=evaluate().ovr;
   const gains=order.filter(n=>!changed.has(n)).map(n=>{const src=Object.assign({},drawn);src[n]=Object.assign({},drawn[n],{val:79,tier:"B"});return[n,evaluate(src).ovr-base]});
-  gains.sort((a,b)=>b[1]-a[1]);return gains.filter(g=>g[1]>0.15).slice(0,3).map(g=>g[0])})();
+  gains.sort((a,b)=>b[1]-a[1]);return gains.filter(g=>g[1]>0.15).slice(0,1).map(g=>g[0])})();
  $("choices").innerHTML=order.map((n,i)=>{const d=drawn[n];return '<button data-i="'+i+'" '+(changed.has(n)?'disabled':'')+(hint.includes(n)?' style="background:#fa652a;color:#fff;border:3px solid #ffd166"':'')+'><span class="chip t-'+d.tier+'">'+d.tier+'</span><span>'+n+' · '+valueText(n,d)+'<small>'+d.player+(hint.includes(n)?' · ★★优先重抽★★':'')+'</small></span><b>'+(changed.has(n)?'锁定':'重抽')+'</b></button>'}).join("");
  try{$("redoBox").showModal()}catch(err){$("redoBox").setAttribute("open","");$("redoBox").style.cssText="position:fixed;inset:5% 3%;z-index:99;overflow:auto"}$("choices").scrollTop=0;
 };
