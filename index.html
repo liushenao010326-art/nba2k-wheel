@@ -396,7 +396,7 @@ html:has(#eval:not([hidden])) .main .result,html:has(#eval:not([hidden])) #badge
 <section class="panel eval" id="eval" hidden aria-live="polite"></section>
   <section class="board-panel" id="boardPanel">
     <div class="board-head"><h2>巅峰榜</h2><button class="ghost small" id="clearBtn">清空记录</button></div>
-    <p class="note">最近 200 局 · 点选回看</p><ol class="board-list" id="boardList"></ol>
+    <div id="posFilter" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"></div><ol class="board-list" id="boardList"></ol>
   </section>
   <div class="detail-mask" id="detailMask" hidden>
     <div class="detail" id="detailBox"></div>
@@ -506,8 +506,12 @@ function fmtDate(ts){
   const d = new Date(ts), p = n => String(n).padStart(2,"0");
   return `${d.getMonth()+1}月${d.getDate()}日 ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
+let posFilter="全部";
 function renderBoard(){
-  const list = loadRecords().slice().sort((a,b) => b.ovr - a.ovr || b.ts-a.ts);
+  const all = loadRecords().slice().sort((a,b) => b.ovr - a.ovr || b.ts-a.ts);
+  const poss=["全部","控卫","得分后卫","小前锋","大前锋","中锋"];
+  document.getElementById("posFilter").innerHTML=poss.map(x=>'<button class="ghost small" style="'+(x===posFilter?"background:#fa652a;color:#fff":"")+'" onclick="posFilter=\''+x+'\';renderBoard()">'+x+'</button>').join("");
+  const list = posFilter==="全部"?all:all.filter(r=>r.position.indexOf(posFilter)>=0);
   if(!list.length){ boardListEl.innerHTML = '<li class="empty2">暂无记录，抽满一轮自动上榜</li>'; return; }
   boardListEl.innerHTML = list.map((r,i) => {
     const s = r.order.filter(n => r.drawn[n].tier === "S").length;
@@ -1398,7 +1402,7 @@ function celebration(s){
 }
 const combos=[["外星人","身高","运球"],["无解射手","三分","运球"],["地表最强小个子","身高","切入扣篮"],["人形坦克","力量","无球速度"],["防守黑洞","盖帽","抢断"],["六边形战士"]];
 
-const EGGS=[["穆吉·博格斯","身高","全场最矮 · 1米60"],["内特·罗宾逊","身高","小土豆扣篮王"],["维克多·文班亚马","身高","全场最高 · 外星人"],["马努特·波尔","臂展","竹竿本竿"],["德怀恩·韦德","突破上篮","腮帮子最大"],["詹姆斯·哈登","运球","胡子最长"],["丹尼斯·罗德曼","篮板","发色最野"],["姚明","身高","中国长城"],["本·华莱士","内线防守","爆炸头本头"],["阿伦·艾弗森","运球","地垄沟鼻祖"],["文斯·卡特","切入扣篮","半人半神"],["沙奎尔·奥尼尔","力量","篮筐杀手"],["斯蒂芬·库里","三分","三分线外一步"],["尼古拉·约基奇","传球准确性","可乐男孩"],["扬尼斯·阿德托昆博","力量","希腊怪物"],["勒布朗·詹姆斯","力量","天选之子"],["迈克尔·乔丹","关键球","篮球之神本尊"],["科比·布莱恩特","中投","凌晨四点"],["蒂姆·邓肯","背身技术","石佛"],["德克·诺维茨基","中投","金鸡独立"],["贾马尔·克劳福德","力量","街球王"],["尼克·杨","篮球智商","单打王"],["兰斯·史蒂芬森","篮球智商","吹耳大师"],["德雷蒙德·格林","外线防守","追梦拳王"]];
+const EGGS=[["穆吉·博格斯","身高","全场最矮 · 1米60"],["内特·罗宾逊","身高","小土豆扣篮王"],["马努特·波尔","身高","全场最高 · 2米31"],["维克多·文班亚马","盖帽","外星人"],["马努特·波尔","臂展","竹竿本竿"],["德怀恩·韦德","突破上篮","腮帮子最大"],["詹姆斯·哈登","运球","胡子最长"],["丹尼斯·罗德曼","篮板","发色最野"],["姚明","身高","中国长城"],["本·华莱士","内线防守","爆炸头本头"],["阿伦·艾弗森","运球","地垄沟鼻祖"],["文斯·卡特","切入扣篮","半人半神"],["沙奎尔·奥尼尔","力量","篮筐杀手"],["斯蒂芬·库里","三分","三分线外一步"],["尼古拉·约基奇","传球准确性","可乐男孩"],["扬尼斯·阿德托昆博","力量","希腊怪物"],["勒布朗·詹姆斯","力量","天选之子"],["迈克尔·乔丹","关键球","篮球之神本尊"],["科比·布莱恩特","中投","凌晨四点"],["蒂姆·邓肯","背身技术","石佛"],["德克·诺维茨基","中投","金鸡独立"],["贾马尔·克劳福德","力量","街球王"],["尼克·杨","篮球智商","单打王"],["兰斯·史蒂芬森","篮球智商","吹耳大师"],["德雷蒙德·格林","外线防守","追梦拳王"]];
 function eggs(src){return EGGS.filter(([n,a])=>src[a]&&src[a].player===n).map(x=>x[2])}
 
 function hardEggs(src){
