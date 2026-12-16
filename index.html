@@ -999,8 +999,8 @@ function reveal(index){
   if(finished())showEval();
   flashPick();celebration(tier==="S");
 }
-function drawAll(){
-  if(spinning) return;
+let __busy=0;function drawAll(){
+  if(spinning||Date.now()-__busy<600) return;__busy=Date.now();
   if(finished()){ evalEl.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block:"start"}); return; }
   let last = null;
   while(!finished()){
@@ -1017,7 +1017,7 @@ function drawAll(){
   showEval();flashPick();
 }
 
-function reset(){
+function reset(){if(Date.now()-__busy<400)return;__busy=Date.now();
   progress=0;contracts={year:lastYear,moves:[]};
   instant.hidden=true;
   changed.clear();cancelAnimationFrame(clickTimer);if(cancelSpin)cancelSpin(); cancelSpin=null; 
