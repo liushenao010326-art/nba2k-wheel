@@ -1286,7 +1286,7 @@ function showEval(){
     <div class="cap"><b>巅峰档案</b><span>模拟历史 #${C.rank} · ${C.tier}</span></div>
     <div class="hero"><strong>${f(E.ovr)}</strong><div><b>${E.arch[1]}</b><small>${roleOf(E.ovr)} · ${E.position.split(" (")[0]}</small></div></div>
     <div class="brief"><span><i>强项</i>${E.strong[0][0]} ${E.strong[0][1]}</span><span><i>短板</i>${E.weak[0][0]} ${E.weak[0][1]}</span></div>
-    ${E.goat||titles.length?'<div class="medals">'+[E.goat?'GOAT 潜力':'',...titles].filter(Boolean).map(x=>'<span onclick="alert(eggTip(\\''+x+'\\'))">✦ '+x+'</span>').join(' ')+'</div>':''}
+    ${E.goat||titles.length?'<div class="medals">'+[E.goat?'GOAT 潜力':'',...titles].filter(Boolean).map(x=>'<span onclick="alert(eggTip(this.textContent.slice(2)))">✦ '+x+'</span>').join(' ')+'</div>':''}
     <div class="pro">${seasonHTML(C)}</div>
     <div class="actions"><button id="photo">球员卡</button><button class="ghost" id="shareBtn">复制战报</button><button class="ghost" id="again">再来一轮</button></div>
     <details class="expand"><summary>球探报告</summary>
