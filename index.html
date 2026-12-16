@@ -1824,7 +1824,9 @@ function career(e,id,plan){
      core.push(candidates[Math.floor(u[5]*candidates.length)])
    }
  }else if(u[4]>.17)core.push(pool[u[5]<.59?1:2+Math.floor(u[6]*3)]);
- const mates=pool.map(x=>zh(x[0])),power=(core[0][1]-87)*.72+(core.length>1?(core[1][1]-82)*.44:-3);
+ let mates=pool.map(x=>zh(x[0]));
+ if(y>lastYear+2){const all=[];Object.keys(db).forEach(c2=>db[c2][2].forEach(a=>all.push(a[0])));const keep=Math.max(1,5-Math.floor((y-lastYear-2)/2));mates=mates.slice(0,keep);while(mates.length<5){const cand=zh(all[Math.floor(rolls(id^0x51ab,k*7+mates.length)[0]*all.length)]);if(mates.indexOf(cand)<0)mates.push(cand)}}
+ const power=(core[0][1]-87)*.72+(core.length>1?(core[1][1]-82)*.44:-3);
  if(same){
    const old=league[Math.min(lastYear,y-1)][club][2];
    prev.mates.forEach(n=>{if(future?mates.indexOf(n)<0:old.some(a=>a[0]===n&&a[3]))events.push(zh(n)+" 离队")});
