@@ -1070,9 +1070,9 @@ function evaluate(source=drawn){
   const body = avg([pt("身高"),pt("臂展")]);
   const inside=avg([pt("内线防守"),pt("篮板"),pt("力量"),pt("盖帽")]);
   const handle=avg([pt("运球"),pt("持球速度"),pt("传球准确性")]);
-  const group=ht0==="S"?"big":ht0==="A"?(handle>=85&&inside<79?"wing":"big"):
-    ht0==="B"?(inside>=83&&body>=83&&inside>handle?"big":handle>=85&&handle>inside?"guard":"wing"):
-    ht0==="C"&&inside>=82&&handle<78?"wing":"guard";
+  const group=ht0==="S"||ht0==="A"?"big":
+    ht0==="B"?(inside>=83&&body>=83?"big":"wing"):
+    ht0==="C"&&inside>=82?"wing":"guard";
   const W=WEIGHTS[group];
   const effective=(n,v)=>["三分","中投"].includes(n)&&v<65?65-(65-v)*.22:v;
   const base=vals.reduce((s,[n,v])=>s+W[n]*effective(n,v),0)/Object.values(W).reduce((s,v)=>s+v,0);
