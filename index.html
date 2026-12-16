@@ -1722,7 +1722,7 @@ function legacyCareer(e,id,plan){
  const wins=Math.round(clip(41+(team-.5)*48+(rate-80)*1.28+(games-65)*.15+(chase?10:build?-10:0),10,74));
  const min=clip((rate-64)*1.52+6+r[3]*3+(chase?-2:build?3:0),5,39);
  const stat=(x,i,scale)=>+(Math.max(.4,x)*min/36*(.92+r[i]*.16)*scale).toFixed(1);
- const pts=stat(18+p[0]+(c.shoot-80)*.26+(c.finish-80)*.2+(rate-80)*.52+(e.post-80)*p[3]+(e.ft-80)*.05+(build?2:chase?-1:0),4,1);
+ const pts=Math.max(2,stat(10+p[0]+(c.shoot-80)*.26+(c.finish-80)*.2+(rate-80)*.52+(e.post-80)*p[3]+(e.ft-80)*.05+(build?2:chase?-1:0),4,1));
  const reb=stat(5.5+(c.reb-76)*.24+(c.body-80)*.09,5,p[1]);
  const ast=Math.min(12.4,stat(4.6+(c.create-79)*.15+(e.pass-80)*.05-Math.max(0,age-33)*.1,6,p[2]));
  const stl=stat(.65+(c.pD-72)*.055,7,1),blk=stat(.32+(c.iD-72)*.075,8,e.group==="big"?1.35:.7);
@@ -1825,7 +1825,7 @@ function career(e,id,plan){
    }
  }else if(u[4]>.17)core.push(pool[u[5]<.59?1:2+Math.floor(u[6]*3)]);
  let mates=pool.map(x=>zh(x[0]));
- if(y>lastYear+2){const all=[];Object.keys(db).forEach(c2=>db[c2][2].forEach(a=>all.push(a[0])));const keep=Math.max(1,5-Math.floor((y-lastYear-2)/2));mates=mates.slice(0,keep);while(mates.length<5){const cand=zh(all[Math.floor(rolls(id^0x51ab,k*7+mates.length)[0]*all.length)]);if(mates.indexOf(cand)<0)mates.push(cand)}}
+ if(y>lastYear+2){const all=[];Object.keys(db).forEach(c2=>db[c2][2].forEach(a=>all.push(a[0])));const keep=Math.max(1,5-Math.floor((y-lastYear-2)/2));mates=mates.slice(0,keep);let guard=0;while(mates.length<5&&guard++<50){const cand=zh(all[Math.floor(rolls(id^0x51ab,k*7+mates.length*13+guard)[0]*all.length)]);if(mates.indexOf(cand)<0)mates.push(cand)}}
  const power=(core[0][1]-87)*.72+(core.length>1?(core[1][1]-82)*.44:-3);
  if(same){
    const old=league[Math.min(lastYear,y-1)][club][2];
@@ -1845,7 +1845,7 @@ function career(e,id,plan){
  const tempo=env[1]+coach*.03,usage=clip(1-power*.006+(chase?-.08:build? .105:0),.8,1.22);
  const min=clip((rate-64)*1.52+6+r[3]*3+(chase?-2:build?3:0),5,39);
  const stat=(x,i,scale)=>+(Math.max(.4,x)*min/36*(.92+r[i]*.16)*scale).toFixed(1);
- const pts=stat(18+p[0]+(c.shoot-80)*.26+(c.finish-80)*.2+(rate-80)*.52+(e.post-80)*p[3]+(e.ft-80)*.05+(build?2:chase?-1:0),4,tempo*usage);
+ const pts=Math.max(2,stat(10+p[0]+(c.shoot-80)*.26+(c.finish-80)*.2+(rate-80)*.52+(e.post-80)*p[3]+(e.ft-80)*.05+(build?2:chase?-1:0),4,tempo*usage));
  const three=+(pts*clip(env[2]+(c.shoot-82)*.008+(style==="无球射手"? .13:e.group==="big"?-.13:0),.015,.79)/3).toFixed(1);
  const reb=stat(5.5+(c.reb-76)*.24+(c.body-80)*.09,5,p[1]*Math.sqrt(tempo));
  const ast=Math.min(12.4,stat(4.6+(c.create-79)*.15+(e.pass-80)*.05-Math.max(0,age-33)*.1,6,p[2]*tempo*clip(1+power*.018,.77,1.25)));
