@@ -489,8 +489,8 @@ function validRecord(rec){
  return rec && Number.isFinite(rec.id)&&Number.isFinite(rec.ts)&&Number.isFinite(rec.ovr)&&
  [rec.role,rec.arch,rec.position].every(safeText)&&Array.isArray(rec.order)&&rec.order.length===data.length&&
  data.every(({name,tiers})=>{
- const d=rec.drawn?.[name];
- return rec.order.includes(name)&&d&&Object.hasOwn(tiers,d.tier)&&typeof d.tier==="string"&&Number.isFinite(d.val)&&safeText(d.player)&&safeText(d.gloss);
+ const d=rec.drawn&&rec.drawn[name];
+ return rec.order.includes(name)&&d&&Object.prototype.hasOwnProperty.call(tiers,d.tier)&&typeof d.tier==="string"&&Number.isFinite(d.val)&&safeText(d.player)&&safeText(d.gloss);
  });
 }
 function loadRecords(){
@@ -640,7 +640,7 @@ function pickDraw(index){
   const used=new Set(Object.values(drawn).map(d=>d.player));
   const available=tierWeights.filter(t=>item.tiers[t.tier].players.some(p=>!used.has(p.n)));
   let roll=Math.random()*available.reduce((sum,t)=>sum+t.weight,0);
-  const tier=(available.find(t=>(roll-=t.weight)<0)||available.at(-1)).tier;
+  const tier=(available.find(t=>(roll-=t.weight)<0)||available[available.length-1]).tier;
   const info=item.tiers[tier],pool=info.players.filter(p=>!used.has(p.n));
   const pick = pool[Math.floor(Math.random()*pool.length)];
   return {item, tier, info, pick};
@@ -824,10 +824,10 @@ function pixelAvatar(name,tier){
   if(PORTRAITS[name])return `<img class="avatar" src="${PORTRAITS[name]}" alt="${name}肖像">`;
   let seed=avHash(name); const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   const o=AV_OVERRIDES[name]||{};
-  const skin=o.skin??Math.floor(rnd()*4);
+  const skin=o.skin!=null?o.skin:Math.floor(rnd()*4);
   const hair=o.hair||AV_HAIRS[Math.floor(rnd()*AV_HAIRS.length)];
   const beard=o.beard||AV_BEARS[Math.floor(rnd()*AV_BEARS.length)];
-  const num=o.num??Math.floor(rnd()*100);
+  const num=o.num!=null?o.num:Math.floor(rnd()*100);
   const band=o.band||(!AV_OVERRIDES[name]&&rnd()<.2);
   const faceW=o.faceW||(11+Math.floor(rnd()*4));       // 半脸宽 11-14
   const jaw=o.jaw||(7+Math.floor(rnd()*4));            // 下巴半宽
@@ -971,7 +971,7 @@ function drawAll(){
 
 function reset(){
   instant.hidden=true;
-  changed.clear();cancelAnimationFrame(clickTimer);cancelSpin?.(); cancelSpin=null; 
+  changed.clear();cancelAnimationFrame(clickTimer);if(cancelSpin)cancelSpin(); cancelSpin=null; 
   lockSpin(false); alignWheel(null);
   drawn = {}; order.length = 0; lastDrawn = null; roundId = Math.max(roundId+1,Date.now());
   evalEl.hidden = true; evalEl.innerHTML = "";
@@ -1241,7 +1241,7 @@ function attachLab(E){
  const signed=x=>(x>0?"+":"")+x.toFixed(1);
  $("labNow").textContent=drawn[key].val+" → "+v;
  const diff=[...new Set([...E.impact,...trial.impact].map(x=>x.name))].map(name=>{
- const get=e=>e.impact.find(x=>x.name===name)?.v||0;
+ const get=e=>{const f=e.impact.find(x=>x.name===name);return (f&&f.v)||0};
  const change=get(trial)-get(E);return Math.abs(change)<.05?"":'<p>'+name+"　"+signed(change)+'</p>'
  }).join("");
  const attendance=c=>Math.round(c.rows.reduce((s,r)=>s+r.games,0)/c.len);
@@ -1249,7 +1249,7 @@ function attachLab(E){
  '<p>同一生涯随机种子 · '+source.len+' → '+test.len+' 赛季，年均出场 '+attendance(source)+' → '+attendance(test)+' 场</p>';
  }
  function choose(){slider.value=drawn[select.value].val;refresh()}
- select.value=E.impact.find(x=>x.v<0)?.keys[0]||"三分";
+ select.value=(function(){const f=E.impact.find(x=>x.v<0);return (f&&f.keys[0])||"三分"})();
  select.onchange=choose;slider.oninput=refresh;
  root.querySelectorAll("[data-score]").forEach(btn=>btn.onclick=()=>{slider.value=btn.dataset.score;refresh()});
  $("labBack").onclick=choose;choose()
@@ -1330,7 +1330,7 @@ function showEval(){
   fin.innerHTML = `<div class="big">综合 ${f(E.ovr)} · ${roleOf(E.ovr)}</div>
     <div class="sub2">${E.arch[1]}<br>${E.position}</div>
     `;
-  resultEl.querySelector(".final")?.remove();resultEl.appendChild(fin);
+  (function(){const el=resultEl.querySelector(".final");if(el)el.remove()})();resultEl.appendChild(fin);
 }
 
 function drawRadar(cat,cv=document.getElementById("radar")){ if(!cv) return;
@@ -1398,10 +1398,10 @@ function celebration(s){
 const combos=[["外星人","身高","运球"],["无解射手","三分","运球"],["地表最强小个子","身高","切入扣篮"],["人形坦克","力量","无球速度"],["防守黑洞","盖帽","抢断"],["六边形战士"]];
 function badges(src){
  const extra=data.every(d=>src[d.name])?evaluate(src).positionBadges:[];
- return extra.concat(combos.filter(([label,a,b],i)=>a?src[a]?.tier===(i===2?"D":"S")&&src[b]?.tier==="S":data.every(x=>RANK[src[x.name]?.tier]>=2)).map(x=>x[0]))
+ return extra.concat(combos.filter(([label,a,b],i)=>a?(src[a]&&src[a].tier)===(i===2?"D":"S")&&(src[b]&&src[b].tier)==="S":data.every(x=>RANK[src[x.name]&&src[x.name].tier]>=2)).map(x=>x[0]))
 }
 function updateUI(){
- resultEl.querySelector(".board")?.classList.toggle("rare",drawn[lastDrawn]?.tier==="S");
+ (function(){const el=resultEl.querySelector(".board");if(el)el.classList.toggle("rare",!!drawn[lastDrawn]&&drawn[lastDrawn].tier==="S")})();
  const count=order.filter(n=>drawn[n].tier==="S").length;
  $("status").innerHTML=String(order.length).padStart(2,"0")+' <small>/ 24</small>';
  $("sCount").textContent="★ S × "+count;
