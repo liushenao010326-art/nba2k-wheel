@@ -1417,13 +1417,14 @@ $("redo").onclick=()=>{
  if(spinning||changed.size>=2)return;
  const hint=finished()?evaluate().impact.filter(x=>x.v<0).flatMap(x=>x.keys):[];
  $("choices").innerHTML=order.map((n,i)=>{const d=drawn[n];return '<button data-i="'+i+'" '+(changed.has(n)?'disabled':'')+'><span class="chip t-'+d.tier+'">'+d.tier+'</span><span>'+n+' · '+valueText(n,d)+'<small>'+d.player+(hint.includes(n)?' · 影响联动':'')+'</small></span><b>'+(changed.has(n)?'锁定':'重抽')+'</b></button>'}).join("");
- $("redoBox").showModal();$("choices").scrollTop=0;
+ try{$("redoBox").showModal()}catch(err){$("redoBox").setAttribute("open","");$("redoBox").style.cssText="position:fixed;inset:5% 3%;z-index:99;overflow:auto"}$("choices").scrollTop=0;
 };
 $("choices").onclick=e=>{
  const btn=e.target.closest("button");if(!btn||btn.disabled||spinning)return;
  const n=order[+btn.dataset.i],old=drawn[n];
+ try{$("redoBox").close()}catch(err){$("redoBox").removeAttribute("open")}
  if(!confirm("重抽「"+n+"」？新结果会直接替换 "+old.player+"，不能撤销或再次重抽这一项。"))return;
- $("redoBox").close();reroll(n)
+ reroll(n)
 };
 function reroll(n){
  if(!drawn[n]||spinning||changed.has(n)||changed.size>=2)return;
