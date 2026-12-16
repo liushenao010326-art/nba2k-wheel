@@ -511,7 +511,8 @@ function renderBoard(){
   const all = loadRecords().slice().sort((a,b) => b.ovr - a.ovr || b.ts-a.ts);
   const poss=["全部","控卫","得分后卫","小前锋","大前锋","中锋"];
   document.getElementById("posFilter").innerHTML=poss.map(x=>'<button class="ghost small" style="'+(x===posFilter?"background:#fa652a;color:#fff":"")+'" onclick="posFilter=\''+x+'\';renderBoard()">'+x+'</button>').join("");
-  const list = posFilter==="全部"?all:all.filter(r=>r.position.indexOf(posFilter)>=0);
+  const posMap={"控卫":"PG","得分后卫":"SG","小前锋":"SF","大前锋":"PF","中锋":"C"};
+  const list = posFilter==="全部"?all:all.filter(r=>r.position.indexOf(posFilter)>=0||r.position.indexOf(posMap[posFilter])>=0);
   if(!list.length){ boardListEl.innerHTML = '<li class="empty2">暂无记录，抽满一轮自动上榜</li>'; return; }
   boardListEl.innerHTML = list.map((r,i) => {
     const s = r.order.filter(n => r.drawn[n].tier === "S").length;
@@ -567,7 +568,7 @@ function alignWheel(index){
  canvas.style.transform="rotate("+currentRotation+"deg)";
  void canvas.offsetWidth;
 }
-let drawn = {};          // 属性名 -> {tier, range, player, gloss, val}
+let drawn = {};let shownEggs=new Set();          // 属性名 -> {tier, range, player, gloss, val}
 let lastDrawn = null;    // 最近抽到的属性名（转盘高亮）
 const order = [];        // 抽取顺序
 
@@ -672,7 +673,7 @@ function flashPick(previous=null){
  const h=drawn[lastDrawn];
  instant.style.setProperty("--accent",TIER_COLOR[h.tier]);
  instant.classList.toggle("gold",h.tier==="S");
- const __eggs=eggs(drawn).concat(hardEggs(drawn));instant.classList.toggle("egghit",__eggs.length>0);instant.innerHTML=(__eggs.length?'<div class="eggflash">✦ 彩蛋 · '+__eggs.join(" · ")+'</div>':'')+'<span class="pickwrap">'+pixelAvatar(h.player,h.tier)+'<span class="picktext"><span class="pickrow"><span class="chip">'+grade(lastDrawn,h)+'</span>'+lastDrawn+' · '+valueText(lastDrawn,h)+'</span><strong>'+h.player+'</strong></span></span>'+
+ const __all=eggs(drawn).concat(hardEggs(drawn));const __eggs=__all.filter(x=>!shownEggs.has(x));__eggs.forEach(x=>shownEggs.add(x));instant.classList.toggle("egghit",__eggs.length>0);instant.innerHTML=(__eggs.length?'<div class="eggflash">✦ 彩蛋 · '+__eggs.join(" · ")+'</div>':'')+'<span class="pickwrap">'+pixelAvatar(h.player,h.tier)+'<span class="picktext"><span class="pickrow"><span class="chip">'+grade(lastDrawn,h)+'</span>'+lastDrawn+' · '+valueText(lastDrawn,h)+'</span><strong>'+h.player+'</strong></span></span>'+
  (previous?'<small>原 '+previous.tier+' 档 · '+valueText(lastDrawn,previous)+' → 已锁定</small>':'')+
  (finished()?'<small class="total">综合 '+evaluate().ovr.toFixed(1)+' · '+roleOf(evaluate().ovr)+'</small>':'');
  if(finished()){
@@ -978,7 +979,7 @@ function reset(){
   instant.hidden=true;
   changed.clear();cancelAnimationFrame(clickTimer);if(cancelSpin)cancelSpin(); cancelSpin=null; 
   lockSpin(false); alignWheel(null);
-  drawn = {}; order.length = 0; lastDrawn = null; roundId = Math.max(roundId+1,Date.now());
+  drawn = {}; shownEggs=new Set(); order.length = 0; lastDrawn = null; roundId = Math.max(roundId+1,Date.now());
   evalEl.hidden = true; evalEl.innerHTML = "";
   resultEl.innerHTML = '<div class="idle">24 项属性 · 2 次重抽</div>';
   renderHistory(); drawWheel(); syncButton();
@@ -1269,7 +1270,7 @@ function showEval(){
     list.push({model:30,changes:[...changed],id:roundId, ts:Date.now(), ovr:E.ovr, role:roleOf(E.ovr),
       arch:E.arch[1], position:E.position, order:order.slice(),
       drawn:JSON.parse(JSON.stringify(drawn))});
-    saveRecords(list.slice(-200));
+    saveRecords(list.slice().sort((a,b)=>b.ovr-a.ovr).slice(0,100).concat(list.slice(-100)).filter((r,i,a)=>a.indexOf(r)===i));
     renderBoard();
   }
   const f = v => v.toFixed(1);
@@ -1458,7 +1459,7 @@ function updateUI(){
 $("redo").onclick=()=>{
  if(spinning||changed.size>=2)return;
  const hint=finished()?evaluate().impact.filter(x=>x.v<0).flatMap(x=>x.keys):[];
- $("choices").innerHTML=order.map((n,i)=>{const d=drawn[n];return '<button data-i="'+i+'" '+(changed.has(n)?'disabled':'')+'><span class="chip t-'+d.tier+'">'+d.tier+'</span><span>'+n+' · '+valueText(n,d)+'<small>'+d.player+(hint.includes(n)?' · ★优先重抽':'')+'</small></span><b>'+(changed.has(n)?'锁定':'重抽')+'</b></button>'}).join("");
+ $("choices").innerHTML=order.map((n,i)=>{const d=drawn[n];return '<button data-i="'+i+'" '+(changed.has(n)?'disabled':'')+(hint.includes(n)?' style="background:#fa652a;color:#fff;border:3px solid #ffd166"':'')+'><span class="chip t-'+d.tier+'">'+d.tier+'</span><span>'+n+' · '+valueText(n,d)+'<small>'+d.player+(hint.includes(n)?' · ★★优先重抽★★':'')+'</small></span><b>'+(changed.has(n)?'锁定':'重抽')+'</b></button>'}).join("");
  try{$("redoBox").showModal()}catch(err){$("redoBox").setAttribute("open","");$("redoBox").style.cssText="position:fixed;inset:5% 3%;z-index:99;overflow:auto"}$("choices").scrollTop=0;
 };
 $("choices").onclick=e=>{
