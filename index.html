@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NBA2K 巅峰转盘</title>
+<style>
+:root{
+  --walnut:#1d120b; --walnut2:#2b1b10; --navy:#14264f; --cream:#f4e8d0; --ink:#e9dcc2;
+  --mute:#a89a82; --orange:#ec6f26; --gold:#f2b84b;
+  --S:#ef4444; --A:#f97316; --B:#3b82f6; --C:#22c55e; --D:#8391a7;
+  --font:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;
+  --size:min(440px, calc(100vw - 64px));
+}
+*{box-sizing:border-box}
+html{overflow-x:hidden; overscroll-behavior-y:none}
+body{
+  margin:0; min-height:100vh; padding:20px 16px 56px; overflow-x:hidden; font-family:var(--font); color:var(--ink);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(236,111,38,.16), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 2px, transparent 2px 86px),
+    linear-gradient(180deg, var(--walnut2), var(--walnut));
+}
+h1{margin:6px 0 4px; text-align:center; font-size:clamp(24px,5vw,34px); font-weight:800; letter-spacing:.06em; color:var(--cream)}
+.sub{margin:0 0 22px; text-align:center; color:var(--mute); font-size:14px}
+.wrap{display:flex; flex-wrap:wrap; gap:20px; justify-content:center; align-items:flex-start; max-width:1000px; margin:0 auto}
+.panel{
+  background:linear-gradient(180deg, rgba(20,38,79,.55), rgba(13,26,56,.75));
+  border:1px solid rgba(244,232,208,.12); border-radius:14px; padding:18px;
+  box-shadow:0 18px 40px rgba(0,0,0,.45);
+}
+.main{flex:0 1 auto}
+.side{flex:1 1 280px; max-width:420px; display:grid; gap:20px}
+
+.wheel-box{position:relative; width:var(--size); aspect-ratio:1/1; margin:14px auto 0}
+#wheel{display:block; width:100%; height:100%; border-radius:50%; will-change:transform; transform:translateZ(0); backface-visibility:hidden; box-shadow:0 0 0 1px rgba(0,0,0,.4), 0 16px 44px rgba(236,111,38,.22)}
+.pointer{position:absolute; top:-16px; left:50%; width:44px; height:58px; transform:translateX(-50%); z-index:5; filter:drop-shadow(0 4px 5px rgba(0,0,0,.55))}
+.hub{position:absolute; top:50%; left:50%; width:calc(var(--size)*.2); aspect-ratio:1/1; transform:translate(-50%,-50%); z-index:4; border-radius:50%; box-shadow:0 0 0 4px var(--gold), 0 6px 18px rgba(0,0,0,.6)}
+.hub svg{display:block; width:100%; height:100%}
+
+button{
+  display:block; margin:20px auto 0; padding:13px 34px; font:800 18px/1 var(--font); letter-spacing:.12em;
+  color:#2a1306; background:linear-gradient(180deg,#ffa24a,var(--orange)); border:0; border-radius:10px; cursor:pointer;
+  box-shadow:0 4px 0 #9a3f0d, 0 10px 20px rgba(0,0,0,.4); transition:transform .08s, box-shadow .08s;
+}
+button:active:not(:disabled){transform:translateY(3px); box-shadow:0 1px 0 #9a3f0d, 0 6px 12px rgba(0,0,0,.4)}
+button:focus-visible{outline:3px solid var(--cream); outline-offset:3px}
+button:disabled{opacity:.55; cursor:not-allowed}
+button.ghost{background:transparent; color:var(--cream); border:1px solid rgba(244,232,208,.35); box-shadow:none; font-size:14px; padding:9px 18px; letter-spacing:.06em}
+
+.result{margin-top:18px; min-height:176px; width:var(--size); max-width:100%; margin-inline:auto}
+.idle{color:var(--mute); font-size:14px; text-align:center; padding:64px 0}
+.board{--tc:var(--D); min-height:176px; display:grid; grid-template-columns:auto 1fr; gap:4px 16px; align-items:center; padding:14px 16px;
+  background:#0a1124; border:1px solid color-mix(in srgb,var(--tc) 55%,transparent); border-radius:10px;
+  box-shadow:0 0 28px color-mix(in srgb,var(--tc) 28%,transparent) inset}
+.board .letter{grid-row:1/5; width:74px; height:74px; display:grid; place-items:center; border-radius:10px;
+  font-size:46px; font-weight:900; color:#fff; background:var(--tc); text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.board .letter.roll{opacity:.75}
+@keyframes flick{50%{filter:brightness(1.35)}}
+.board .attr{font-size:15px; font-weight:800; letter-spacing:.14em; color:var(--gold)}
+.board .range{font-size:20px; font-weight:800; color:var(--cream)}
+.board .player{font-size:clamp(22px,5.6vw,30px); font-weight:900; color:var(--gold); line-height:1.15}
+.board .gloss{font-size:14px; line-height:1.5; color:var(--ink); min-height:1.5em}
+.busy-note{color:var(--mute); text-align:center; padding:72px 0; font-size:15px}
+
+h3{margin:0 0 12px; font-size:16px; color:var(--cream)}
+h3 small{font-weight:400; color:var(--mute); margin-left:6px}
+.legend{display:grid; gap:10px}
+.row{display:grid; grid-template-columns:34px 1fr 40px; gap:10px; align-items:center; font-size:13px}
+.chip{display:inline-grid; place-items:center; width:30px; height:26px; border-radius:6px; font-weight:900; color:#fff}
+.bar{height:8px; border-radius:99px; background:rgba(255,255,255,.07); overflow:hidden}
+.bar i{display:block; height:100%; border-radius:99px}
+.row b{text-align:right; color:var(--cream)}
+.desc{grid-column:2/4; color:var(--mute); margin-top:-6px}
+.t-S{background:var(--S)}.t-A{background:var(--A)}.t-B{background:var(--B)}.t-C{background:var(--C)}.t-D{background:var(--D)}
+.note{margin:14px 0 0; color:var(--mute); font-size:13px; line-height:1.7}
+
+.hist{list-style:none; margin:0; padding:0; display:grid; gap:6px; font-size:14px}
+.hist li{display:grid; grid-template-columns:30px 1fr auto; gap:10px; align-items:center; padding:7px 10px; background:rgba(255,255,255,.04); border-radius:8px}
+.hist .a{color:var(--mute); font-size:12px; white-space:nowrap}
+.hist .p{font-weight:700; color:var(--cream)}
+.hist .empty{display:block; background:none; padding:0; color:var(--mute); font-size:13px}
+
+/* ---------- 综合评价 ---------- */
+.eval{max-width:1000px; margin:24px auto 0; padding:22px}
+.eval h2{margin:0 0 4px; font-size:clamp(22px,4.5vw,28px); color:var(--cream)}
+.eval .lead{margin:0 0 18px; color:var(--mute); font-size:13px}
+.eval h4{margin:22px 0 10px; font-size:15px; color:var(--gold)}
+.head{display:grid; grid-template-columns:auto 1fr; gap:6px 20px; align-items:center}
+.ovr{grid-row:1/3; text-align:center; padding:10px 18px; border-radius:12px; background:#0a1124; border:1px solid rgba(242,184,75,.45)}
+.ovr b{display:block; font-size:clamp(40px,10vw,56px); line-height:1; color:var(--gold); font-weight:900}
+.ovr span{font-size:12px; color:var(--mute)}
+.arch{font-size:clamp(20px,5vw,26px); font-weight:900; color:var(--cream)}
+.arch small{font-size:13px; font-weight:600; color:var(--orange); margin-left:8px}
+.archdesc{font-size:14px; line-height:1.6; color:var(--ink)}
+.cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px}
+.cat{display:grid; grid-template-columns:64px 1fr 36px; gap:10px; align-items:center; font-size:13px; margin:7px 0}
+.cat .bar{height:9px}
+.cat .bar i{background:linear-gradient(90deg,var(--orange),var(--gold))}
+.cat b{text-align:right; color:var(--cream)}
+.sw{list-style:none; margin:0; padding:0; display:grid; gap:6px; font-size:14px}
+.sw li{display:grid; grid-template-columns:30px 1fr; gap:10px; align-items:center}
+.sw .m{color:var(--mute); font-size:12px}
+.scen{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px}
+.card{background:#0a1124; border:1px solid rgba(244,232,208,.12); border-radius:12px; padding:14px 16px}
+.card.mid{border-color:rgba(242,184,75,.55); box-shadow:0 0 22px rgba(242,184,75,.12) inset}
+.card .tag{font-size:12px; color:var(--mute)}
+.card .role{font-size:20px; font-weight:900; color:var(--cream); margin:2px 0}
+.card .meta{font-size:13px; color:var(--orange); margin-bottom:8px}
+.card ul{margin:0; padding-left:18px; font-size:13.5px; line-height:1.65; color:var(--ink)}
+.tl{display:grid; gap:10px}
+.tl div{display:grid; grid-template-columns:96px 1fr; gap:12px; font-size:14px; line-height:1.65}
+.tl b{color:var(--gold)}
+.fine{margin-top:18px; color:var(--mute); font-size:12px; line-height:1.7}
+.actions{display:flex; gap:12px; justify-content:center; margin-top:8px}
+
+@media (max-width:520px){ .tl div{grid-template-columns:1fr; gap:0} .head{grid-template-columns:1fr} .ovr{grid-row:auto} }
+.controls{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.controls button{margin:0}
+.hist{height:392px;overflow:auto;padding-right:2px;scrollbar-width:thin}
+.hist li{cursor:pointer;font-size:13px;padding:6px 10px}
+.hist .g{display:none;grid-column:2/4;color:var(--mute);font-size:12px;line-height:1.5}
+.hist li.open .g{display:block}
+.hist li.latest{background:rgba(242,184,75,.14); outline:1px solid rgba(242,184,75,.5)}
+.final{margin-top:14px;padding:16px;border-radius:12px;text-align:center;background:linear-gradient(180deg,rgba(242,184,75,.18),rgba(236,111,38,.10));border:1.5px solid rgba(242,184,75,.65)}
+.final .big{font-size:clamp(26px,6vw,34px);font-weight:900;color:var(--gold);line-height:1.2}
+.final .sub2{margin-top:4px;font-size:15px;font-weight:800;color:var(--cream)}
+.final .hint{margin-top:6px;font-size:13px;color:var(--mute)}
+.board-panel{max-width:1180px;margin:22px auto 0;background:rgba(20,28,48,.72);border:1px solid rgba(242,184,75,.22);border-radius:16px;padding:18px}
+.board-head{display:flex;justify-content:space-between;align-items:center}
+.board-head h2{margin:0;font-size:20px;color:var(--cream)}
+button.ghost.small{padding:6px 12px;font-size:13px}
+.board-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.board-list li{display:grid;grid-template-columns:44px 64px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.045);cursor:pointer}
+.board-list li:active{background:rgba(242,184,75,.16)}
+.board-list .rank{font-size:20px;font-weight:900;color:var(--mute);text-align:center}
+.board-list li:nth-child(1) .rank{color:#f2b84b}
+.board-list li:nth-child(2) .rank{color:#d7dee9}
+.board-list li:nth-child(3) .rank{color:#e08a4c}
+.board-list .score{font-size:26px;font-weight:900;color:var(--gold);text-align:center}
+.board-list .meta b{color:var(--cream);font-size:16px}
+.board-list .meta span{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.board-list .tiers{font-size:12.5px;color:var(--mute);text-align:right;line-height:1.5}
+.board-list .empty2{grid-template-columns:1fr;color:var(--mute);text-align:center;cursor:default}
+.detail-mask{position:fixed;inset:0;background:rgba(4,7,14,.78);z-index:50;overflow:auto;padding:18px 12px 40px}
+.detail{max-width:680px;margin:0 auto;background:#131c30;border:1px solid rgba(242,184,75,.4);border-radius:16px;padding:20px}
+.detail .d-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.detail .d-score{font-size:44px;font-weight:900;color:var(--gold);line-height:1}
+.detail .d-role{font-size:19px;font-weight:900;color:var(--cream);margin-top:4px}
+.detail .d-sub{color:var(--mute);font-size:13px;margin-top:3px}
+.detail canvas{display:block;margin:14px auto 4px;max-width:100%}
+.detail ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.detail ol li{display:grid;grid-template-columns:34px 30px 76px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.045);font-size:14px}
+.detail .no{color:var(--mute);text-align:center;font-weight:800}
+.detail .an{color:var(--cream);font-weight:800}
+.detail .pn{color:var(--gold);font-weight:700}
+.detail .pn small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+.detail .vv{color:var(--cream);font-weight:900}
+.radar{display:block;margin:0 auto;max-width:100%}
+@media (prefers-reduced-motion:reduce){ .board .letter.roll{animation:none} button{transition:none} }
+.radar,.detail canvas{width:100%;max-width:460px;height:auto}
+.main,.side,.side>.panel{min-width:0;max-width:100%}
+.side{max-width:420px}
+.main{overflow:clip;width:min(478px,100%)}
+.hist{align-content:start}
+.controls button,.board-head button,.d-head button{margin:0;white-space:nowrap}
+.detail-mask{overscroll-behavior:contain}
+.board-panel{max-width:1000px}
+@media(max-width:520px){
+ :root{--size:min(440px,calc(100vw - 52px))}
+ body{padding:12px 12px 32px}
+ .panel,.eval,.board-panel,.detail{padding:13px}
+ .controls{gap:6px}
+ .controls button,.actions button{padding:12px 6px;font-size:13px;letter-spacing:0;flex:1}
+ #spinBtn{padding:14px 10px;width:100%}
+ .board{gap:5px 10px;padding:12px}
+ .board .letter{width:50px;height:56px;font-size:34px}
+ .board .attr{letter-spacing:0}
+ .board .range{font-size:17px}
+ .cols,.scen{grid-template-columns:minmax(0,1fr)}
+ .board-list li{grid-template-columns:26px 54px 1fr auto;gap:5px;padding:10px 4px}
+ .board-list .score{font-size:22px}
+ .detail ol li{grid-template-columns:22px 30px 1fr auto;gap:6px;padding:8px}
+ .detail .pn{grid-column:3/5;grid-row:2}
+ .detail .vv{grid-column:4;grid-row:1}
+ .detail .d-score{font-size:32px}
+ .hist li{grid-template-columns:30px 1fr;gap:3px 8px}
+ .hist .chip{grid-row:1/3}
+ .hist .a,.hist .g{grid-column:2;white-space:normal}
+ .pointer{width:34px;height:45px}
+}
+.pointer{height:calc(var(--size)*.085);width:calc(var(--size)*.065);top:calc(var(--size)*-.05)} .final .sub2{overflow-wrap:anywhere}
+body{background:radial-gradient(ellipse at 50% 0,#48271b 0,transparent 55%),#0b1220;background-attachment:fixed}
+h1{letter-spacing:.025em}.sub{margin-bottom:16px}.panel,.board-panel{border-color:#d1af764d;background:linear-gradient(135deg,#203354,#101b32 85%)}
+:root{--mute:#b1bed0}
+.topline,.tools,.dlghead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.topline{font:800 13px system-ui;color:var(--gold);letter-spacing:.1em;margin-bottom:24px}
+.topline button,.tools button,.dlghead button{margin:0;padding:9px;font-size:13px}
+.tools{margin-top:14px;border-top:1px solid #ffffff20;padding-top:12px}
+.tools button{color:var(--gold);border-color:#f5b44f88}
+#status{font-size:14px;font-weight:800}
+#badges b,.award{display:inline-block;font-size:13px;color:var(--gold);margin:8px 6px 0 0;border:1px solid #eaa84466;background:#ef962315;border-radius:6px;padding:5px 9px}
+dialog{background:#111f36;color:var(--cream);border:1px solid #d7ae6b;border-radius:16px;width:min(448px,94vw);max-height:93dvh;padding:16px}
+dialog::backdrop{background:#030915dc}body:has(dialog[open]){overflow:hidden}
+#choices{max-height:60dvh;overflow:auto}
+#choices button{display:grid;grid-template-columns:32px 1fr auto;align-items:center;width:100%;padding:12px;background:#213453;box-shadow:none;color:var(--cream);gap:8px;margin:6px 0;font-size:14px;text-align:left;letter-spacing:0}
+#choices small{display:block;color:var(--mute);margin-top:6px}#choices b,summary,.line,.best{color:var(--gold)}
+summary{cursor:pointer;font-size:14px;padding:10px 0}
+#poster{display:block;width:100%;max-height:65dvh;object-fit:contain;margin:10px auto}
+#savePic{display:block;background:var(--gold);border-radius:8px;text-decoration:none;color:#222;text-align:center;padding:10px;font-weight:900}
+.pro{background:radial-gradient(circle at 100% 0,#98512880,transparent 55%),#101c32;border:1px solid #f3bf66aa;border-radius:14px;padding:16px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:13px;color:var(--mute)}
+.stats strong{font-size:clamp(24px,6vw,40px);display:block;color:var(--cream);font-variant-numeric:tabular-nums}
+.line{font-size:14px;line-height:1.6;text-align:center;margin:6px 0}
+table{width:100%;font-size:13px;text-align:center;table-layout:fixed;border-collapse:collapse}td,th{padding:7px 0;border-top:1px solid #ffffff21}th:last-child{width:28%}
+.board-list li:nth-child(-n+3):not(.empty2){border-left:3px solid #f2b84b;background:linear-gradient(90deg,#b5863633,#ffffff08)}
+.board-list li:nth-child(2){border-left-color:#c6d2e6!important}.board-list li:nth-child(3){border-left-color:#ce864f!important}
+#photo,#pastPhoto{font-size:16px;padding:12px 18px;margin:12px auto 4px}
+.board:has(.letter:not(.roll)){border-color:var(--tc)}
+.board:has(.letter:not(.roll)):is(.rare){background:linear-gradient(125deg,#5d1c22,#131e34);border-color:#ffc75c}
+#legend .row{grid-template-columns:30px minmax(0,1fr) 36px}
+#legend .bar{height:7px}
+@media(max-width:400px){.actions{gap:4px}.pro{padding:10px}.sub{font-size:12px}.line{font-size:12px}.topline{font-size:12px}}
+@media(max-width:600px){
+ :root{--size:min(440px,calc(100vw - 52px),max(226px,calc(100svh - 322px)))}
+ .topline{margin-bottom:14px}
+ .sub{margin-bottom:10px}
+ .tools{margin-top:10px;padding-top:9px}
+ #spinBtn{margin-top:13px}
+ .result{width:100%}
+ .result:has(.idle),.result:has(.busy-note){min-height:0}
+ .idle,.busy-note{padding:12px 0 0}
+}
+#instant{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;
+ width:clamp(212px,76%,316px);padding:12px 10px;margin:0;
+ border:2px solid var(--accent);border-radius:15px;background:linear-gradient(145deg,#223754,#09152c 80%);
+ box-shadow:0 8px 26px #0009,0 0 0 4px #0e192da8;letter-spacing:0;color:#fff2dd;line-height:1.25;cursor:pointer}
+#instant[hidden]{display:none}
+#instant .pickrow{display:flex;align-items:center;justify-content:center;gap:7px;font-size:clamp(14px,3.8vw,17px)}
+#instant .chip{min-width:30px;width:auto;padding:0 4px;background:var(--accent);font-size:18px}
+#instant strong{display:block;font-size:clamp(17px,4.8vw,23px);color:#ffce78;margin-top:7px;overflow-wrap:anywhere}
+#instant small{display:block;font-size:13px;margin-top:7px;color:#d9e1ef}
+#instant .total{border-top:1px solid #ffffff30;padding-top:6px;color:#ffce78;font-size:15px}
+#instant.gold{background:linear-gradient(125deg,#732e21,#1a1626);border-color:#ffcc70}
+.wheel-box:has(#instant:not([hidden])) .hub{visibility:hidden}
+.talent{padding:10px 14px;border-left:3px solid var(--gold);background:#ffffff09;font-size:14px;line-height:1.85}.talent strong{color:var(--gold)}
+ .analysis{margin:15px 0;background:#0b172c;border:1px solid #42506a;padding:14px;border-radius:12px;font-size:14px;line-height:1.6}.analysis b{color:#ffcb79}.analysis p{margin:6px 0;color:#bfcbe0;font-size:13px}.effect{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #ffffff17;padding:6px 0}.effect em{font-style:normal;color:#72e4bb;font-weight:800}.effect.loss em{color:#ff9a80}
+#sandboxLab{border:1px solid #e6ba6660;border-radius:10px;padding:4px 12px;margin:12px 0;color:#ffe0a1;background:#15243b;font-size:14px}#sandboxLab p{color:#c2cddd;line-height:1.5;margin:6px 0;font-size:13px}.labline{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:12px 0}.labline select,.labline button{padding:10px 6px;border-radius:7px;color:#fff1d8;background:#233856;margin:0;font-size:13px;letter-spacing:0;border:1px solid #90704c;box-shadow:none}.labline button{flex:1}#labValue{width:100%;accent-color:#ffad4b;height:30px}#labOut{padding:10px;background:#0b1829;border-radius:8px;margin-bottom:10px;line-height:1.8}
+:root{--paper:#f5efdd;--pine:#0b352f;--orange:#ff672f;--gold:#ffbd68;--cream:#fff5db;--ink:#f3f2dc;--mute:#b5cbc0;--size:min(446px,calc(100vw - 50px),max(242px,calc(100svh - 322px)));--S:#c7372d;--A:#b85a10;--B:#2565a5;--C:#1e735b;--D:#656b70}
+body{padding:0 16px 50px;background-color:var(--paper);background-image:radial-gradient(#2f372510 .65px,transparent .75px);background-size:4px 4px;font-variant-numeric:tabular-nums}
+.mast{margin:0 auto;max-width:994px;display:flex;align-items:center;gap:10px;height:86px;color:var(--pine)}
+.mast svg{width:64px;flex:none}.mast h1{color:var(--pine);margin:0;letter-spacing:-1px;line-height:1.15;font-size:29px;font-style:italic;text-align:left;font-weight:1000}
+.mast small{font:900 10px Arial;letter-spacing:2.6px;display:block;margin-top:5px}
+.mast .edition{margin-left:auto;display:flex;align-items:center;gap:16px;font:bold italic 14px Arial;letter-spacing:.6px}
+.stripe{display:inline-block;width:60px;height:20px;transform:skew(-26deg);background:linear-gradient(90deg,#113d34 30%,transparent 30% 35%,#efa63c 35% 65%,transparent 65% 70%,#f15c2a 70%)}
+#sound{font-size:13px;font-weight:700;color:var(--pine);border:1px solid #21453b66;margin:0 0 0 12px;background:transparent;border-radius:40px;padding:11px 13px;letter-spacing:0}
+.wrap{max-width:994px;display:grid;grid-template-columns:1.15fr 1fr;gap:20px}
+.panel,.board-panel{border:0;background:#0b342e;border-radius:18px;box-shadow:none}
+.main{width:100%;padding:22px 26px 18px;position:relative;isolation:isolate;overflow:clip;background:radial-gradient(ellipse at 50% 35%,#226653 0,#0c4239 51%,#082f2b 90%);border:1px solid #12342f;box-shadow:0 5px 0 #072923,0 11px 24px #15221822}
+.main:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 30px),radial-gradient(#fff1 .6px,transparent .85px);background-size:auto,4px 4px;z-index:-1}
+.court{position:absolute;width:100%;height:calc(var(--size) + 6px);top:78px;left:0;z-index:-1;opacity:.27;pointer-events:none}
+.topline{letter-spacing:0;margin:0;color:var(--cream);font-size:14px;gap:10px;height:30px}
+#status{font:italic 900 22px Arial;letter-spacing:-1px;display:flex;align-items:baseline;gap:5px}
+#status small{font:700 13px Arial;color:#b6cdbd;letter-spacing:.1px}
+#sCount{margin-left:auto;font:bold italic 16px Arial;color:#ffd48d;white-space:nowrap}
+#resetBtn{border:none;font-size:13px;color:#d5e5d8;padding:7px 0 7px 9px}
+#track{display:flex;gap:3px;margin-top:10px}#track i{height:5px;flex:1;background:#ffffff29;border-radius:2px}#track i.on{background:#ffb35e}
+.wheel-box{margin:28px auto 0}
+#wheel{background:#07312b;box-shadow:0 7px 0 #051f1c,0 13px 20px #0005,0 0 0 2px #dcbb7933}
+.hub{width:24%;transform:translate(-50%,-50%) rotate(-27deg);box-shadow:0 0 0 3px #fff2cc,0 0 0 7px #0c332b,0 7px 12px 6px #0005}
+.pointer{top:-6%;height:11%;width:9%;filter:drop-shadow(0 3px 2px #0007)}
+#spinBtn{width:100%;margin-top:24px;padding:16px 5px;font-size:19px;color:#201d14;background:#ff7239;border-top:1px solid #ffab75;box-shadow:0 4px 0 #ae3a14;border-radius:11px;letter-spacing:.07em;position:relative}
+#spinBtn:before,#spinBtn:after{content:"";position:absolute;top:calc(50% - 9px);width:21px;height:18px;transform:skew(-24deg);background:repeating-linear-gradient(90deg,#8e391a99 0 4px,transparent 4px 8px)}
+#spinBtn:before{left:19px}#spinBtn:after{right:19px}
+.controls{display:grid;grid-template-columns:1fr 1.13fr 1fr;gap:9px;margin-top:16px}
+.controls button.ghost{padding:13px 0;font-size:14px;border-radius:9px;background:#ffffff08;border-color:#f9fed339;letter-spacing:0}
+.controls [aria-pressed=true],#redo:not(:disabled){color:#ffce82!important;border-color:#ffce8288!important}
+#redo:disabled{opacity:.72}.result{width:100%;min-height:0;margin-top:12px}.idle,.busy-note{padding:3px 0;font-size:13px}
+.side{max-width:none;width:100%;display:flex;flex-direction:column;gap:16px}
+.side .panel{width:100%;padding:20px;background:#fffaf0;border:1px solid #c9c6b3;color:var(--pine);--mute:#566b62;--cream:#0b352f;--gold:#9b441d}
+.side h3,.board-head h2{display:flex;align-items:center;gap:9px;margin:0 0 16px;font-size:18px}
+.side h3:before,.board-head h2:before,.eval h4:before{content:"";width:6px;height:17px;background:var(--orange);transform:skew(-15deg);display:inline-block}
+.side h3 small{margin-left:auto;font:bold 14px Arial}
+#legend{grid-template-columns:repeat(5,1fr);gap:5px}
+#legend .row{display:flex;flex-direction:column;gap:6px;background:#edeadd;padding:9px 0;border-radius:8px;font:bold 14px Arial}
+#legend .bar{display:none}.chip{font:bold italic 16px Arial;border-radius:5px;color:white}
+.side summary{color:#153e34;border-top:1px solid #183f3322;margin-top:3px;padding:9px 0;font-weight:700}
+.side .note{margin:10px 0 12px;line-height:1.65}
+.hist{height:260px;gap:4px}.hist li{background:#f1eedf;border-radius:7px;padding:9px;border:0}.hist li.latest{background:#ffedd1;outline:0;box-shadow:inset 3px 0 #ee682c}
+.hist:has(.empty){height:auto}.hist .empty{text-align:center;padding:32px 0;background:transparent!important;border:1px dashed #babcad;color:#61746a}
+.empty svg{display:block;width:62px;margin:0 auto 10px}
+#instant,#instant.gold{border-radius:10px;color:#14342c;background:#fff5dd;border:3px solid #153730;box-shadow:0 0 0 2px #f8e9bd,0 8px 24px #0007;padding:13px 8px 15px;overflow:hidden}
+#instant:after{content:"";position:absolute;inset:auto 0 0;height:6px;background:var(--accent)}
+#instant strong{font-size:clamp(17px,5vw,24px);color:#10352f}
+#instant small,#instant .total{color:#90411a!important;border-color:#173b3438}
+#instant.gold{background:linear-gradient(120deg,#ffdb84,#fff7da 55%,#ffcd6e)}
+@media(prefers-reduced-motion:no-preference){#instant:not([hidden]){animation:flipin .22s ease-out}@keyframes flipin{from{transform:translate(-50%,-50%) scale(.86);opacity:.4}}}
+.board,.board:has(.letter:not(.roll)):is(.rare),.final{background:#092824;border:1px solid #fff4c84a;box-shadow:none;min-height:0}
+.board .letter{font-family:Arial;font-style:italic}.board .player{color:var(--cream)}
+.eval,.board-panel{max-width:994px;padding:26px;margin-top:26px}
+.eval h2{font-style:italic}.eval h4{display:flex;align-items:center;gap:10px;font-size:19px;color:var(--cream)}
+.head{background:var(--paper);border-radius:12px;padding:18px;color:var(--pine);--ink:#245043;--cream:#102f28;--orange:#974620}
+.ovr{background:#103f35;border:0;color:var(--paper);--gold:#ffeecc;--mute:#d0e2d8}
+.arch{color:var(--pine)}.analysis,#sandboxLab,.card,.detail,dialog,#labOut{background:#092823;border-color:#779a8155}
+.analysis p,#sandboxLab p,.effect{color:#d3ddd0}.pro,.card.mid{background:linear-gradient(140deg,#195848,#0d362e);border-color:#d8b67999}
+#labSelect,.labline select,.labline button,#choices button{background:#1b4d40}.labline button{border-color:#e3dcac44}
+.stats{padding:12px 0}.stats strong{font:bold italic 40px Arial;color:#fff7db}
+button:not(.ghost):not(#instant):not(#spinBtn):not(.labline button):not(#choices button){background:#ff884c;box-shadow:0 3px #a8461f}
+.board-head h2{margin:0}.board-head button{margin:0}.sw li{background:#ffffff09}
+@media(max-width:960px){.wrap{display:flex;flex-direction:column;align-items:center}.mast,.main,.side,.board-panel,.eval{width:100%;max-width:548px}.side .panel:last-child{order:-1}.hist:has(.empty){height:auto}.hist .empty{padding:12px 0}.empty svg{display:none}.side{gap:14px}.mast{height:76px}}
+@media(max-width:560px){
+ body{padding:0 10px 36px}.mast{height:72px;gap:7px;padding:0 5px}.mast svg{width:48px}.mast h1{font-size:23px}.mast small{font-size:8px;letter-spacing:1.45px}.mast .edition{display:none}
+ #sound{margin-left:auto;padding:9px;font-size:12px}.main,.side .panel,.eval,.board-panel{padding:14px;border-radius:15px}
+ .topline{height:26px;font-size:13px}.wheel-box{margin-top:23px}.court{top:65px}
+ #track{margin-top:7px;gap:2px}#track i{height:4px}
+ #spinBtn{padding:14px 0;font-size:18px;margin-top:20px}
+ .controls button.ghost{font-size:13px;padding:13px 0}.controls{gap:6px}
+ .side h3{margin-bottom:10px}.hist li{padding:7px 9px}
+ .stats strong{font-size:27px}.head{padding:12px}.arch small{display:block;margin:4px 0}.result{margin-top:10px}
+ .idle,.busy-note{font-size:12px}.eval,.board-panel{margin-top:18px}
+}
+@media(max-width:360px){.mast{height:62px}.controls button.ghost{font-size:12px}.main{padding:12px}.mast h1{font-size:21px}}
+ .side .note{font-size:13px}.side details[open] summary{color:#ad3b15}
+@media (hover:hover){button:hover:not(:disabled){filter:brightness(1.09)}.hist li:not(.empty):hover{background:#f5dfbd}}
+@media(max-width:520px){.hist .g{grid-column:2}.hist .p{overflow-wrap:anywhere}}
+.mast{gap:11px}#seal{width:53px;height:53px;display:block}.mast h1{font-style:normal;font-weight:900;letter-spacing:.06em;font-size:26px}.mast small{letter-spacing:.29em;font-weight:800;font-size:11px;margin-top:4px}.maker{margin-left:5px;border-left:1px solid #103b3255;padding-left:16px;color:#245444;font:600 14px var(--font)}#sound{margin-left:auto}
+.cap,.seasonTitle,.brief,.honors{display:flex;justify-content:space-between;align-items:center}
+.cap{margin-bottom:12px}.cap b{font-size:19px;font-style:italic}.cap span{font-size:13px;color:#ffd08a}
+.hero{display:flex;align-items:center;background:#fff2d6;color:#10372d;border-radius:10px;padding:14px 16px;gap:16px}
+.hero strong{font:italic 900 50px/1 Arial;letter-spacing:-2px}.hero div{border-left:1px solid #0a382933;padding-left:15px}.hero b{display:block;font-size:22px}.hero small{font-size:13px;display:block;margin-top:3px}
+.brief{gap:8px;justify-content:start;padding:13px 2px;font-size:14px}.brief span{flex:1}.brief i{color:#aecbc0;font-style:normal;margin-right:8px}
+.medals{color:#ffc26e;font-size:13px;margin-bottom:10px}
+.pro{padding:12px 16px 0;margin:0 0 8px;border:1px solid #f7eac437;background:#ffffff08;box-shadow:none}
+.seasonTitle{font-size:13px;color:#c1dace}.stats{padding:10px 0}.stats strong{font-size:34px;letter-spacing:-1px}.stats div+div{border-left:1px solid #ffffff1f}
+.honors{font-size:13px;color:#bdd2c6;padding:10px 0;border-top:1px solid #ffffff24;flex-wrap:wrap;gap:5px}.honors b{color:#ffcf87;font-size:15px}
+.eval .actions{margin:14px 0 18px;gap:8px}.eval .actions button,.eval #photo{flex:1;font-size:14px;letter-spacing:0;white-space:nowrap;padding:13px 0;margin:0}
+.eval summary,.detail summary{border-top:1px solid #ffffff22;color:var(--cream);font-size:14px;padding:12px 0}.eval details[open]>summary,.detail details[open]>summary{color:var(--gold)}
+.eval #sandboxLab{padding:0;background:none;margin:0;border:none}.disclaimer{text-align:center;color:#aac3b9;font-size:11px;margin-top:12px}.guide{margin-top:12px}.guide details{padding-left:12px}
+html:has(#eval:not([hidden])) .main .result,html:has(#eval:not([hidden])) #badges{display:none}
+@media(max-width:960px){body:has(#eval:not([hidden])){display:flex;flex-direction:column}body:has(#eval:not([hidden])) .wrap{display:contents}body:has(#eval:not([hidden])) .side{order:3;margin:16px auto 0}body:has(#eval:not([hidden])) .main{margin:auto}#eval,.board-panel{width:100%;box-sizing:border-box}.board-panel{order:4}}
+@media(max-width:560px){.mast{gap:8px}#seal{width:43px;height:43px}.mast h1{font-size:21px}.mast small{font-size:9px;letter-spacing:.26em}.maker{font-size:12px;margin-left:2px;padding-left:10px}.hero{padding:12px;gap:12px}.hero strong{font-size:41px}.hero div{padding-left:12px}.hero b{font-size:18px}.hero small{font-size:12px}.brief{font-size:13px}.stats strong{font-size:29px}.pro{padding:10px 12px 0}.honors{font-size:12px}.brief i{margin-right:4px}}
+@media(max-width:360px){.mast{gap:5px;padding:0 2px}#seal{width:37px;height:37px}.mast h1{font-size:18px}.mast small{font-size:8px}.maker{font-size:11px;padding-left:6px}.hero strong{font-size:36px}.hero b{font-size:16px}.hero small{font-size:11px}.brief,.honors{font-size:11px}.honors b{font-size:13px}.eval .actions button,.eval #photo{font-size:13px}}
+</style>
+</head>
+<body>
+
+<header class="mast"><img id="seal" src="data:image/webp;base64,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" alt=""><div><h1>巅峰转盘</h1><small>PEAK DRAFT</small></div><span class="maker">制作:Radel</span><button id="sound" class="ghost">♫ 音效开</button></header><div class="wrap">
+  <div class="panel main">
+    <div class="topline"><span id="status"></span><span id="sCount"></span><button class="ghost" id="resetBtn">↻ 重新开始</button></div><div id="track"></div>
+<svg class="court" viewBox="0 0 540 450" preserveAspectRatio="none" fill="none" stroke="#d3d8a4" stroke-width="1.5" aria-hidden="true"><path d="M0 225h540M0 140h89v170H0M540 140h-89v170h89M0 20h65a205 205 0 0 1 0 410H0M540 20h-65a205 205 0 0 0 0 410h65"/><circle cx="89" cy="225" r="63"/><circle cx="451" cy="225" r="63"/></svg>
+<div class="wheel-box">
+      <svg class="pointer" viewBox="0 0 44 58" aria-hidden="true">
+        <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9557"/><stop offset="1" stop-color="#ff511c"/></linearGradient></defs>
+        <path d="M22 56 L3 14 Q22 -2 41 14 Z" fill="url(#pg)" stroke="#062e25" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="22" cy="17" r="5" fill="#062e25"/>
+      </svg>
+      <canvas id="wheel" width="900" height="900" role="img" aria-label="属性转盘"></canvas>
+      <div class="hub">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <defs><radialGradient id="leather" cx=".32" cy=".22" r=".85"><stop stop-color="#ffa35e"/><stop offset=".7" stop-color="#fb6027"/><stop offset="1" stop-color="#ba3411"/></radialGradient><pattern id="grain" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#803210" opacity=".25"/></pattern></defs><circle cx="50" cy="50" r="50" fill="url(#leather)"/><circle cx="50" cy="50" r="50" fill="url(#grain)"/>
+          <g fill="none" stroke="#2a1608" stroke-width="3.2" stroke-linecap="round">
+            <path d="M50 0 V100 M0 50 H100"/>
+            <path d="M14 14 Q50 50 14 86 M86 14 Q50 50 86 86"/>
+          </g>
+        </svg>
+      </div>
+      <button id="instant" hidden title="轻触收起，查看转盘"></button>
+    </div>
+    <button id="spinBtn">抽取属性</button>
+    <div class="controls">
+      <button class="ghost" id="fastBtn" aria-pressed="false">快抽：关</button>
+      <button class="ghost" id="redo">重抽</button><button class="ghost" id="allBtn">一键抽满</button>
+    </div>
+<div id="badges"></div><div class="result" id="result" aria-live="polite">
+      <div class="idle">24 项属性 · 2 次重抽</div>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="panel">
+      <h3>抽取概率</h3>
+      <div class="legend" id="legend"></div>
+<details class="guide"><summary>玩法与评级</summary><p class="note">球员不重复。空档概率按比例分配，无保底。技术项 97、98、99 分对应 S+、SS、SSS。</p><details><summary>隐藏称号 · 10 种组合</summary><div class="note">外星人 · 身高与运球双 S<br>无解射手 · 三分与运球双 S<br>地表最强小个子 · D 身高与 S 切入扣篮<br>人形坦克 · 力量与无球速度双 S<br>防守黑洞 · 盖帽与抢断双 S<br>六边形战士 · 全部属性至少 B<br>禁区魔盗 · 后卫盖帽与篮板双 S<br>重型冲击手 · 后卫力量与切入扣篮双 S<br>巨型后卫 · 内线运球与持球速度双 S<br>空间堡垒 · 内线三分与盖帽双 S<br>位置称号在抽满后判定，重抽后更新。</div></details>
+<details><summary>位置稀缺天赋 · 最多加 3 分</summary><div class="note">后卫每项 S 级加分<br>盖帽 +1.5 · 篮板 +1.2 · 内线防守 +1 · 力量 +0.8<br>内线每项 S 级加分<br>运球、持球速度各 +1.5 · 三分、传球准确性各 +1.2 · 外线防守 +1<br>前锋的运球、持球速度、传球准确性平均达到 95，加 1 分。<br>未获该项满额时，后卫篮板、内线运球、前锋传球沿用原有超过 90 分的奖励。位置称号不另加分。</div></details>
+<details><summary>六条 GOAT 路线</summary><div class="note">96 分直接获得潜力标签。92 分起，任一路线四项均值达到 90 且最低 78 也可晋升。<br>极致得分 · 中投、上篮、关键球、运球<br>全能统治 · 传球、力量、上篮、外防<br>内线统治 · 背身、力量、内防、篮板<br>投射革命 · 三分、运球、无球跑动、耐力<br>组织统治 · 传球、运球、篮球智商、持球速度<br>攻防一体 · 外防、中投、抢断、上篮<br>历史第一另按模拟荣誉与巅峰长度评定。</div></details>
+<details><summary>评级标准</summary><div class="note">96 GOAT 潜力 · 94 历史前十潜力 · 91 历史级巨星 · 88 MVP 级核心 · 85 全明星 · 79 优质首发 · 74 稳定轮换 · 70 边缘轮换 · 低于 70 为 G 联盟或海外联赛</div></details></details>
+    </div>
+    <div class="panel">
+      <h3>选秀记录<small id="count">0 / 24</small></h3>
+      <ul class="hist" id="hist"><li class="empty">暂无</li></ul>
+    </div>
+  </div>
+</div>
+
+<section class="panel eval" id="eval" hidden aria-live="polite"></section>
+  <section class="board-panel" id="boardPanel">
+    <div class="board-head"><h2>巅峰榜</h2><button class="ghost small" id="clearBtn">清空记录</button></div>
+    <p class="note">最近 200 局 · 点选回看</p><ol class="board-list" id="boardList"></ol>
+  </section>
+  <div class="detail-mask" id="detailMask" hidden>
+    <div class="detail" id="detailBox"></div>
+  </div>
+
+<dialog id="redoBox"><div class="dlghead"><b>选择要重抽的属性</b><button class="ghost" onclick="this.closest('dialog').close()">取消</button></div><p class="note">新结果可能更低。重抽后该项锁定，本轮排名同步更新。</p><div id="choices"></div></dialog>
+<dialog id="photoBox"><div class="dlghead"><b>巅峰球员卡</b><button class="ghost" onclick="this.closest('dialog').close()">关闭</button></div><img id="poster" alt="巅峰生涯分享卡"><a id="savePic">保存 PNG · 1080 × 1440</a><div class="note">手机也可以长按图片保存。</div></dialog>
+<script>
+const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif';
+
+const P = (n, t, v) => ({ n, t, v });   // n 球员，t 概括，v 巅峰估算分
+const data = [
+  { name:"三分", tiers:{S:{range:"95-99",players:[P("斯蒂芬·库里","历史级射手，深远三分也是常规武器",99),P("克莱·汤普森","接球投射天花板，无球跑动即火力",95),P("雷·阿伦","投篮技术教科书，姿势与稳定性的标杆",95),P("佩贾·斯托亚科维奇","巅峰期三分命中率与产量双高",95)]},A:{range:"88-94",players:[P("达米安·利拉德","超远距离大心脏，logo 三分是招牌",93),P("雷吉·米勒","巅峰期外线杀手，跑位接球出手",92),P("德文·布克","运动中与空位都稳",91),P("凯尔·科沃尔","巅峰赛季三分命中率近五成",91),P("邓肯·罗宾逊","纯接球射手，绕掩护抓空位",90)]},B:{range:"80-87",players:[P("保罗·乔治","巅峰期三分产量与效率兼备",86),P("杰森·塔图姆","出手选择多样，三分稳定可靠",86),P("卢卡·东契奇","后撤步三分是招牌",85),P("克里斯·米德尔顿","中远投稳定，关键球可信",85),P("谢伊·吉尔吉斯-亚历山大","三分不是主武器，但足够惩罚放空",84)]},C:{range:"70-79",players:[P("吉米·巴特勒","三分长期是短板，靠突破得分",75),P("拉塞尔·威斯布鲁克","巅峰期也常被放空投三分",74),P("德马尔·德罗赞","中距离大师，三分产量低",74),P("扬尼斯·阿德托昆博","常被防守放空，靠冲击篮筐",72),P("拉简·隆多","巅峰期外线投射一直被针对",72)]},D:{range:"<70",players:[P("安德烈·德拉蒙德","典型蓝领内线，几乎不出手三分",38),P("德怀特·霍华德","巅峰期也只在篮下终结",35),P("德安德烈·乔丹","三分线外基本不出手",32),P("鲁迪·戈贝尔","禁区外没有投射威胁",30),P("本·西蒙斯","出名的不投三分，是体系短板",28)]}} },
+  { name:"中投", tiers:{S:{range:"95-99",players:[P("德克·诺维茨基","单腿后仰，高点中投的标志",97),P("凯文·杜兰特","2 米 08 的中投，几乎没有防守办法",97),P("迈克尔·乔丹","巅峰期中距离是终结比赛的武器",97),P("科比·布莱恩特","全面的中距离技术，脚步与节奏大师",96)]},A:{range:"88-94",players:[P("德马尔·德罗赞","中距离是看家本领，节奏慢却致命",94),P("克里斯·保罗","后撤步中投，肘区稳定终结者",92),P("卡梅隆·安东尼","巅峰期三威胁中投教科书",92),P("斯蒂芬·库里","不只是三分，运动中的中投同样稳",92),P("乔尔·恩比德","大个子里的中投杀手，高位翻身出手",91)]},B:{range:"80-87",players:[P("科怀·伦纳德","巅峰期中距离稳定如机器",87),P("克里斯·米德尔顿","中投是他的主要得分区",86),P("拉马库斯·阿尔德里奇","高位跳投是看家本领",86),P("杰森·塔图姆","多变的单打中投，脚步灵活",85),P("扎克·拉文","接球中投稳定，出手点很高",84)]},C:{range:"70-79",players:[P("贾·莫兰特","以突破为主，中距离只是点缀",76),P("锡安·威廉森","靠冲击篮筐，中投不是选项",74),P("扬尼斯·阿德托昆博","中投是仍在补强的环节",74),P("拉塞尔·威斯布鲁克","急停中投效率长期偏低",72),P("本·西蒙斯","中距离几乎不出手",70)]},D:{range:"<70",players:[P("安德烈·德拉蒙德","三秒区外基本没有威胁",48),P("鲁迪·戈贝尔","禁区外基本不出手",45),P("克林特·卡佩拉","得分全靠篮下终结",42),P("德安德烈·乔丹","几乎不在三秒区外出手",40)]}} },
+  { name:"运球", tiers:{S:{range:"95-99",players:[P("凯里·欧文","胯下与变向的艺术品，球像粘在手上",98),P("阿伦·艾弗森","交叉步的代表，低重心变向大师",97),P("克里斯·保罗","掌控节奏，带球几乎不丢球",96),P("伊塞亚·托马斯","巅峰期控球与变向顶级",96)]},A:{range:"88-94",players:[P("詹姆斯·哈登","后撤步与节奏变化，运球就是得分武器",93),P("斯蒂芬·库里","运球花样多，持球到投篮转换极快",93),P("特雷·杨","小个子运球灵活，靠节奏和身体角度",92),P("卢卡·东契奇","靠变速与节奏运球，一动就牵制防守",92),P("史蒂夫·弗朗西斯","巅峰期爆发力控球的代表",90)]},B:{range:"80-87",players:[P("谢伊·吉尔吉斯-亚历山大","节奏变化细腻，护球稳定",87),P("杰森·塔图姆","运球可靠，能自己创造出手",85),P("布兰登·英格拉姆","高个子里的流畅控球手",85),P("朱·霍勒迪","控球稳健，对抗下不丢球",84),P("德文·布克","持球单打的运球足够用",84)]},C:{range:"70-79",players:[P("帕斯卡尔·西亚卡姆","锋线里能持球推进，但不细腻",78),P("克里斯·米德尔顿","运球以护球和找节奏为主",78),P("巴姆·阿德巴约","中锋里少见的持球能力",78),P("克莱·汤普森","无球为主，持球运球是短板",76),P("凯尔·科沃尔","接球射手，几乎不持球攻击",72)]},D:{range:"<70",players:[P("安德烈·德拉蒙德","持球容易失误，只做简单处理",55),P("鲁迪·戈贝尔","运球不是他的工作",48),P("克林特·卡佩拉","接球就终结，不运球",46),P("德安德烈·乔丹","运球只求安全",45)]}} },
+  { name:"无球速度", tiers:{S:{range:"95-99",players:[P("德阿隆·福克斯","联盟最快的启动之一，快攻几乎追不上",98),P("贾·莫兰特","爆发力和速度兼备",97),P("约翰·沃尔","巅峰期直线速度顶级",96),P("小丹尼斯·史密斯","爆发力出众的快速后卫",96)]},A:{range:"88-94",players:[P("拉塞尔·威斯布鲁克","巅峰期冲刺如野兽",94),P("德里克·罗斯","巅峰期第一步快到离谱",93),P("安东尼·爱德华兹","后卫型的爆发力，加速冲击力强",92),P("扎克·拉文","跑位与冲刺都很凌厉",92),P("拜伦·戴维斯","巅峰期速度与力量兼备",90)]},B:{range:"80-87",players:[P("勒布朗·詹姆斯","巅峰期大体型配顶级冲刺",87),P("谢伊·吉尔吉斯-亚历山大","节奏变化多，加速平顺",86),P("斯蒂芬·库里","不算最快，但跑位和变向灵活",85),P("杰森·塔图姆","锋线里速度够用",83),P("保罗·乔治","巅峰期跑动能力出色",83)]},C:{range:"70-79",players:[P("德马尔·德罗赞","速度合格，靠节奏取胜",78),P("克莱·汤普森","跑位靠意识，不靠绝对速度",78),P("卡梅隆·安东尼","巅峰期速度只是合格",77),P("克里斯·米德尔顿","移动偏慢，靠投射立足",76),P("卢卡·东契奇","速度中等，靠节奏和身体",76)]},D:{range:"<70",players:[P("尼古拉·约基奇","速度不是优势，靠位置和脚步",66),P("鲁迪·戈贝尔","更多靠身体和站位",64),P("马克·加索尔","巅峰期移动也偏慢",62),P("扎克·兰多夫","地板流内线，不靠速度",60)]}} },
+  { name:"持球速度", tiers:{S:{range:"95-99",players:[P("德阿隆·福克斯","推快攻速度出众，持球也不减速",97),P("贾·莫兰特","带球推进快如闪电",97),P("约翰·沃尔","巅峰期持球推进无人能追",96),P("德里克·罗斯","巅峰期持球变向不减速",95)]},A:{range:"88-94",players:[P("拉塞尔·威斯布鲁克","巅峰期持球冲刺如坦克",94),P("凯里·欧文","运球中依然保持高速",92),P("斯蒂芬·库里","持球速度高，变向快",91),P("谢伊·吉尔吉斯-亚历山大","节奏如滑行，持球加速平顺",91),P("阿伦·艾弗森","巅峰期持球速度顶级",94)]},B:{range:"80-87",players:[P("达米安·利拉德","持球加速威胁大",87),P("多诺万·米切尔","持球爆发力强",86),P("扎克·拉文","持球冲刺速度不错",86),P("德文·布克","持球速度合格偏上",85),P("杰森·塔图姆","持球推进速度够用",84)]},C:{range:"70-79",players:[P("保罗·乔治","持球速度合格，不是亮点",79),P("德马尔·德罗赞","靠节奏而非速度过人",78),P("吉米·巴特勒","持球靠对抗和节奏",78),P("克里斯·米德尔顿","持球推进偏慢",77),P("卢卡·东契奇","慢节奏持球，靠身体和视野",75)]},D:{range:"<70",players:[P("尼古拉·约基奇","慢节奏持球，靠视野和技巧",68),P("克林特·卡佩拉","不持球推进",60),P("安德烈·德拉蒙德","持球推进容易失误",58),P("鲁迪·戈贝尔","持球推进偏慢，只做简单处理",55)]}} },
+  { name:"耐力", tiers:{S:{range:"95-99",players:[P("迈克尔·乔丹","巅峰期出场时间拉满仍保持强度",98),P("阿伦·艾弗森","场均 42 分钟的铁人",98),P("勒布朗·詹姆斯","巅峰期体能管理与总量顶级",97),P("科比·布莱恩特","高强度输出整场不掉",97)]},A:{range:"88-94",players:[P("斯蒂芬·库里","无球跑动不停，体能储备惊人",94),P("吉米·巴特勒","以强度著称，季后赛体能够用",93),P("杰森·塔图姆","出场时间长，体能稳定",92),P("理查德·汉密尔顿","巅峰期无球跑动不知疲倦",92),P("雷·阿伦","自律的典范，体能管理出名",91)]},B:{range:"80-87",players:[P("凯文·杜兰特","巅峰期出场时间重",87),P("詹姆斯·哈登","持球大包大揽仍能打满",86),P("卢卡·东契奇","负荷极重，体能分配靠节奏",85),P("乔尔·恩比德","大体型下出场时间不低",84),P("尼古拉·约基奇","出场时间重，节奏慢消耗可控",85)]},C:{range:"70-79",players:[P("安德烈·德拉蒙德","内线消耗大，需要轮换",78),P("德马库斯·考辛斯","巅峰期体能是限制项",77),P("锡安·威廉森","体型带来的消耗明显",76),P("克里斯塔普斯·波尔津吉斯","出场时间需要管理",75),P("沙奎尔·奥尼尔","巅峰期也要控制出场时间",74)]},D:{range:"<70",players:[P("姚明","体型决定了出场时间上限",68),P("马克·伊顿","巨人中锋，移动消耗大",66),P("肖恩·布拉德利","身高带来的体能负担",64),P("格奥尔基·穆雷桑","历史级身高，体能受限",62)]}} },
+  { name:"弹跳", tiers:{S:{range:"95-99",players:[P("扎克·拉文","扣篮大赛冠军，原地起跳像弹簧",98),P("文斯·卡特","巅峰期弹跳与滞空历史级",97),P("阿隆·戈登","扣篮大赛常客，滞空的统治者",97),P("迈克尔·乔丹","巅峰期起跳高度与滞空顶级",97)]},A:{range:"88-94",players:[P("锡安·威廉森","体型与弹跳的罕见组合",94),P("多米尼克·威尔金斯","巅峰期扣篮王的弹跳",94),P("贾·莫兰特","起跳爆发力强",93),P("安东尼·爱德华兹","弹跳和身体对抗兼备",93),P("肖恩·坎普","巅峰期雨人起飞",92)]},B:{range:"80-87",players:[P("德怀恩·韦德","巅峰期弹跳在后卫里顶级",87),P("扬尼斯·阿德托昆博","步幅加弹跳，覆盖惊人",86),P("斯科蒂·皮蓬","巅峰期弹跳出色",86),P("杰森·塔图姆","弹跳在水准之上",85),P("安东尼·戴维斯","起跳高度与时机兼备",85)]},C:{range:"70-79",players:[P("达米安·利拉德","弹跳合格，不靠它得分",79),P("德文·布克","弹跳合格",77),P("凯里·欧文","更多靠技巧，不靠弹跳",75),P("克里斯·保罗","弹跳不是优势",74),P("斯蒂芬·库里","弹跳平平，靠投篮和运球",72)]},D:{range:"<70",players:[P("拉里·伯德","巅峰期也不靠弹跳打球",68),P("卢卡·东契奇","几乎不靠弹跳",64),P("扎克·兰多夫","地板流，起跳高度有限",62),P("马克·加索尔","不靠起跳，靠站位",60),P("尼古拉·约基奇","不靠起跳，靠位置和技巧",58)]}} },
+  { name:"力量", tiers:{S:{range:"95-99",players:[P("沙奎尔·奥尼尔","禁区推土机，无人可挡",99),P("锡安·威廉森","体重与爆发力的结合",96),P("德怀特·霍华德","巅峰期力量与体型顶级",95),P("卡尔·马龙","巅峰期肌肉与对抗的标杆",95)]},A:{range:"88-94",players:[P("扬尼斯·阿德托昆博","体型强壮，冲击篮筐如野兽",93),P("勒布朗·詹姆斯","对抗强度几乎没有后卫能挡",92),P("查尔斯·巴克利","巅峰期矮壮内线的力量",92),P("乔尔·恩比德","体型壮硕，背身压迫禁区",91),P("阿朗佐·莫宁","巅峰期力量与强硬著称",90)]},B:{range:"80-87",players:[P("尼古拉·约基奇","下盘极稳，背身压得动人",87),P("安东尼·戴维斯","对抗能力不错",86),P("科怀·伦纳德","力量在锋线里占优",85),P("卢卡·东契奇","力量足以压制后卫，靠身体护球",82),P("吉米·巴特勒","对抗强硬，擅长造犯规",82)]},C:{range:"70-79",players:[P("詹姆斯·哈登","善用身体顶开防守",78),P("保罗·乔治","力量合格",77),P("杰森·塔图姆","对抗在锋线里中等",76),P("德文·布克","力量不是优势",74),P("凯里·欧文","小个子后卫，靠技巧而非对抗",70)]},D:{range:"<70",players:[P("斯蒂芬·库里","体型瘦削，靠技术与投射",66),P("雷吉·米勒","巅峰期身材单薄",64),P("贾马尔·克劳福德","瘦长型得分手",62),P("阿伦·艾弗森","小个子靠速度与勇气",62),P("特雷·杨","身材矮小，靠节奏与技巧",60)]}} },
+  { name:"突破上篮", tiers:{S:{range:"95-99",players:[P("凯里·欧文","难以置信的上篮技巧，拉杆和反手花式",98),P("贾·莫兰特","突破即爆发，空中花式终结",96),P("德怀恩·韦德","巅峰期突破终结历史级",95),P("德里克·罗斯","巅峰期空中折叠上篮",95)]},A:{range:"88-94",players:[P("谢伊·吉尔吉斯-亚历山大","靠节奏与脚步，擦板和拉杆很稳",93),P("卢卡·东契奇","欧洲步与高抛终结",92),P("詹姆斯·哈登","欧洲步代表，终结与造犯规兼备",91),P("托尼·帕克","巅峰期小抛投与上篮顶级",91),P("斯蒂芬·库里","靠投篮威胁带动突破终结",90)]},B:{range:"80-87",players:[P("多诺万·米切尔","突破终结爆发力强",86),P("杰森·塔图姆","突破后终结手段多样",85),P("德文·布克","突破上篮稳定",85),P("吉米·巴特勒","对抗中终结能力强",85),P("扎克·拉文","起跳强，上篮更偏扣篮",84)]},C:{range:"70-79",players:[P("保罗·乔治","突破终结合格",79),P("克里斯·米德尔顿","更多靠中投终结",78),P("克莱·汤普森","无球为主，突破终结少",76),P("佩贾·斯托亚科维奇","靠投射得分",75),P("凯尔·科沃尔","几乎不持球突破",72),P("邓肯·罗宾逊","纯射手，突破终结弱",71)]},D:{range:"<70",players:[P("安德烈·德拉蒙德","没有持球突破",55),P("克林特·卡佩拉","靠挡拆空切终结",52),P("鲁迪·戈贝尔","没有持球突破",50),P("德安德烈·乔丹","几乎不突破，只在篮下接球",48)]}} },
+  { name:"切入扣篮", tiers:{S:{range:"95-99",players:[P("文斯·卡特","半人半神，历史级扣篮艺术家",98),P("迈克尔·乔丹","巅峰期扣篮是招牌",97),P("扎克·拉文","空中动作随手拈来",97),P("多米尼克·威尔金斯","巅峰期扣篮王",96),P("锡安·威廉森","冲击篮筐如坦克",96)]},A:{range:"88-94",players:[P("安东尼·爱德华兹","身体强硬，扣篮冲击力十足",94),P("扬尼斯·阿德托昆博","两步到篮下，直接扣下",94),P("贾·莫兰特","起飞扣篮是日常节目",93),P("勒布朗·詹姆斯","巅峰期追身扣篮历史级",93),P("肖恩·坎普","巅峰期隔扣的代表",92)]},B:{range:"80-87",players:[P("德怀恩·韦德","巅峰期扣篮爆发力强",87),P("斯科蒂·皮蓬","巅峰期快攻扣篮出色",86),P("多诺万·米切尔","扣篮观赏性与实战兼备",86),P("安东尼·戴维斯","空接与补扣稳定",85),P("杰森·塔图姆","能扣，但不是最常用手段",84)]},C:{range:"70-79",players:[P("达米安·利拉德","偶尔扣篮，不靠它得分",78),P("德文·布克","扣篮不是主要武器",77),P("凯里·欧文","极少扣篮，靠上篮技巧",74),P("克里斯·保罗","巅峰期偶有扣篮",72),P("特雷·杨","几乎不扣篮",70)]},D:{range:"<70",players:[P("德克·诺维茨基","靠投篮得分，扣篮不是手段",62),P("尼古拉·约基奇","扣篮极少，靠技巧",60),P("史蒂夫·纳什","几乎不扣篮",58),P("约翰·斯托克顿","传统控卫，不扣篮",55),P("斯蒂芬·库里","扣篮极少，靠投篮和技巧",55)]}} },
+  { name:"传球准确性", tiers:{S:{range:"95-99",players:[P("史蒂夫·纳什","两届 MVP，视野与传球精准度顶级",97),P("克里斯·保罗","助攻王，传球几乎零失误",97),P("魔术师约翰逊","巅峰期传球艺术家",97),P("尼古拉·约基奇","中锋里历史级的传球",96),P("勒布朗·詹姆斯","组织型前锋，大视野传球",95)]},A:{range:"88-94",players:[P("约翰·斯托克顿","历史助攻王，传球精准",94),P("卢卡·东契奇","后仰与跳传都能送到位",93),P("贾森·基德","巅峰期传球视野顶级",93),P("詹姆斯·哈登","挡拆传球威胁极大",92),P("特雷·杨","传球是他的核心武器",92)]},B:{range:"80-87",players:[P("德雷蒙德·格林","高位策应与短传出色",87),P("斯蒂芬·库里","传球稳定，意识出色",86),P("朱·霍勒迪","出色的二次传导",85),P("吉米·巴特勒","突破分球可靠",84),P("凯里·欧文","传球能力被得分掩盖",84)]},C:{range:"70-79",players:[P("杰森·塔图姆","传球逐年进步，仍偏终结",78),P("克里斯·米德尔顿","传球合格",78),P("保罗·乔治","传球不是强项",77),P("德马尔·德罗赞","传球合格偏上",77),P("扎克·拉文","得分型后卫，组织不是重点",76)]},D:{range:"<70",players:[P("克莱·汤普森","无球得分手，很少为队友创造",68),P("佩贾·斯托亚科维奇","终结点，传球少",68),P("凯尔·科沃尔","接球就投，传球是短板",66),P("邓肯·罗宾逊","纯射手，传球威胁低",65),P("安德烈·德拉蒙德","传球容易失误",58)]}} },
+  { name:"外线防守", tiers:{S:{range:"95-99",players:[P("科怀·伦纳德","两届最佳防守球员，大手如钳子",97),P("斯科蒂·皮蓬","巅峰期外线防守教科书",96),P("迈克尔·乔丹","巅峰期攻防一体",95),P("加里·佩顿","手套，巅峰期锁防后卫",95),P("托尼·阿伦","一对一防守专家",95)]},A:{range:"88-94",players:[P("朱·霍勒迪","一对一防守极强",92),P("科比·布莱恩特","巅峰期防守强度顶级",91),P("吉米·巴特勒","强度十足，擅长对位强力锋线",90),P("保罗·乔治","巅峰期外线大闸",90),P("马库斯·斯玛特","最佳防守球员，强度拉满",89)]},B:{range:"80-87",players:[P("米卡尔·布里奇斯","绕掩护与对位都出色",86),P("谢伊·吉尔吉斯-亚历山大","手长脚快，干扰多",86),P("杰森·塔图姆","身高臂长，已是可靠防守者",85),P("克莱·汤普森","巅峰期对位后卫可靠",85),P("德雷蒙德·格林","换防外线不吃亏",85)]},C:{range:"70-79",players:[P("德文·布克","防守合格，不拖后腿",77),P("斯蒂芬·库里","防守努力，但臂展有限",76),P("凯里·欧文","防守专注度起伏",75),P("卢卡·东契奇","移动偏慢，靠身体和预判",74),P("达米安·利拉德","防守是明显短板",72)]},D:{range:"<70",players:[P("詹姆斯·哈登","巅峰期防守专注度被诟病",68),P("凯尔·科沃尔","移动慢，容易被针对",64),P("贾马尔·克劳福德","防守不是他的工作",62),P("小以赛亚·托马斯","体型吃亏，防守端被点名",60),P("特雷·杨","体型吃亏，外线防守是弱点",58)]}} },
+  { name:"内线防守", tiers:{S:{range:"95-99",players:[P("哈基姆·奥拉朱旺","巅峰期护框与协防历史级",97),P("鲁迪·戈贝尔","四届最佳防守球员，禁区的墙",97),P("迪肯贝·穆托姆博","禁区威慑的代名词",96),P("本·华莱士","巅峰期内线防守支柱",96),P("德怀特·霍华德","巅峰期三连最佳防守球员",95)]},A:{range:"88-94",players:[P("蒂姆·邓肯","巅峰期站位与护框教科书",94),P("安东尼·戴维斯","护框覆盖面极大",93),P("阿朗佐·莫宁","巅峰期禁区强硬",92),P("乔尔·恩比德","体型加时机，护框可靠",92),P("扬尼斯·阿德托昆博","协防覆盖全场",91)]},B:{range:"80-87",players:[P("巴姆·阿德巴约","换防与护框兼备",87),P("布鲁克·洛佩斯","站位护框出色",86),P("塞尔吉·伊巴卡","巅峰期护框威胁大",86),P("克里斯塔普斯·波尔津吉斯","身高臂长，护框合格偏上",85),P("德雷蒙德·格林","小个内线的防守核心",85)]},C:{range:"70-79",players:[P("尼古拉·约基奇","站位聪明，但护框一般",76),P("多曼塔斯·萨博尼斯","护框是短板",74),P("卡尔-安东尼·唐斯","内线防守长期被诟病",73),P("尼古拉·武切维奇","移动慢，护框弱",72),P("凯文·乐福","巅峰期防守端吃亏",70)]},D:{range:"<70",players:[P("凯利·奥利尼克","护框威胁低",62),P("安德烈·巴格纳尼","内线防守是明显弱点",60),P("埃内斯·坎特","防守端常被针对",58),P("埃迪·库里","体型大但护框意识差",58)]}} },
+  { name:"盖帽", tiers:{S:{range:"95-99",players:[P("维克多·文班亚马","臂展无与伦比，封盖覆盖全场",98),P("迪肯贝·穆托姆博","封盖之王，招牌摇手指",97),P("哈基姆·奥拉朱旺","历史盖帽王",96),P("鲁迪·戈贝尔","禁区的墙",96),P("马克·伊顿","巅峰期盖帽数据惊人",95)]},A:{range:"88-94",players:[P("安东尼·戴维斯","弹跳与时机兼具",92),P("塞尔吉·伊巴卡","巅峰期盖帽王常客",91),P("扬尼斯·阿德托昆博","追身封盖，大手大脚",90),P("阿朗佐·莫宁","巅峰期封盖强硬",90),P("乔尔·恩比德","体型庞大，禁区威慑",89)]},B:{range:"80-87",players:[P("德雷蒙德·格林","时机与预判出色",83),P("勒布朗·詹姆斯","巅峰期追身大帽是代表",82),P("巴姆·阿德巴约","封盖时机好",82),P("科怀·伦纳德","大手封盖外线投篮",81),P("克里斯塔普斯·波尔津吉斯","身高臂长，盖帽产量高",84)]},C:{range:"70-79",players:[P("杰森·塔图姆","协防封盖合格",76),P("保罗·乔治","锋线封盖合格",75),P("吉米·巴特勒","封盖不是主要武器",74),P("帕斯卡尔·西亚卡姆","协防封盖合格",74),P("凯文·杜兰特","臂展带来的封盖威胁",78)]},D:{range:"<70",players:[P("克里斯·保罗","后卫，防守靠手快不靠封盖",55),P("斯蒂芬·库里","后卫，几乎不靠封盖",52),P("史蒂夫·纳什","封盖不是他的工作",48),P("特雷·杨","体型决定封盖极少",45)]}} },
+  { name:"抢断", tiers:{S:{range:"95-99",players:[P("阿伦·艾弗森","多届抢断王，手快如闪电",96),P("克里斯·保罗","预判精准，抢断常年排前列",95),P("加里·佩顿","手套，巅峰期抢断顶级",95),P("迈克尔·乔丹","巅峰期抢断王级别",95)]},A:{range:"88-94",players:[P("约翰·斯托克顿","历史抢断王",92),P("科怀·伦纳德","手大，抢断来自预判",91),P("吉米·巴特勒","曾夺抢断王",90),P("朱·霍勒迪","手快，防守强度极高",90),P("马库斯·斯玛特","抢断嗅觉极强",89)]},B:{range:"80-87",players:[P("谢伊·吉尔吉斯-亚历山大","抢断产量高",85),P("保罗·乔治","长臂干扰传球",84),P("德雷蒙德·格林","预判与手速兼备",83),P("斯蒂芬·库里","意识不错，抢断产量可观",82),P("拉简·隆多","巅峰期抢断王",85)]},C:{range:"70-79",players:[P("凯里·欧文","抢断合格",77),P("杰森·塔图姆","抢断不是长项",76),P("德文·布克","抢断产量一般",75),P("卢卡·东契奇","靠预判偶有抢断",74),P("达米安·利拉德","抢断不是强项",72)]},D:{range:"<70",players:[P("德克·诺维茨基","移动慢，抢断少",62),P("鲁迪·戈贝尔","禁区防守者，抢断不是长项",55),P("德安德烈·乔丹","移动偏慢，很难抢断",52),P("姚明","巨人中锋，抢断极少",50)]}} },
+  { name:"篮板", tiers:{S:{range:"95-99",players:[P("丹尼斯·罗德曼","历史级篮板手",98),P("安德烈·德拉蒙德","巅峰期篮板产量惊人",96),P("摩西·马龙","巅峰期前场篮板统治力",96),P("德怀特·霍华德","巅峰期篮板王常客",95),P("本·华莱士","巅峰期篮板与防守支柱",95)]},A:{range:"88-94",players:[P("尼古拉·约基奇","站位与手感，篮板稳定",92),P("鲁迪·戈贝尔","身高臂长，篮板产量高",92),P("蒂姆·邓肯","巅峰期篮板教科书",92),P("扬尼斯·阿德托昆博","冲抢能力极强",91),P("凯文·乐福","巅峰期篮板机器",91)]},B:{range:"80-87",players:[P("安东尼·戴维斯","篮板覆盖面大",87),P("多曼塔斯·萨博尼斯","篮板意识出色",87),P("乔尔·恩比德","体型优势明显",86),P("勒布朗·詹姆斯","锋线里篮板顶级",85),P("巴姆·阿德巴约","篮板稳定",85)]},C:{range:"70-79",players:[P("卢卡·东契奇","后卫里篮板出色",79),P("杰森·塔图姆","篮板合格偏上",78),P("保罗·乔治","篮板合格",77),P("吉米·巴特勒","篮板靠拼抢",76),P("克莱·汤普森","篮板是明显短板",70)]},D:{range:"<70",players:[P("斯蒂芬·库里","后卫，篮板靠落点",65),P("史蒂夫·纳什","篮板不是他的工作",60),P("特雷·杨","体型决定篮板少",58),P("小以赛亚·托马斯","联盟最矮之一，篮板极少",55)]}} },
+  { name:"身高", tiers:{S:{range:"≥220cm",players:[P("马努特·波尔","2.31 米，历史最高球员之一",97),P("格奥尔基·穆雷桑","2.31 米，历史最高球员之一",97),P("姚明","2.29 米，中国篮球的象征",97),P("维克多·文班亚马","2.24 米，身高与技术兼具",97)]},A:{range:"211-219cm",players:[P("鲁迪·戈贝尔","2.16 米，禁区的墙",91),P("沙奎尔·奥尼尔","2.16 米的禁区巨兽",91),P("乔尔·恩比德","2.13 米，体型与技术兼备",91),P("尼古拉·约基奇","2.11 米的中锋",91),P("蒂姆·邓肯","2.11 米的石佛",91),P("扬尼斯·阿德托昆博","2.11 米的锋线怪物",91)]},B:{range:"198-210cm",players:[P("凯文·杜兰特","2.08 米，投射型前锋",83),P("安东尼·戴维斯","2.08 米，内线全能",83),P("勒布朗·詹姆斯","2.06 米，体型像前锋技术像后卫",83),P("杰森·塔图姆","2.03 米，前锋标准身高",83),P("卢卡·东契奇","2.01 米，超高大的控卫",83),P("科怀·伦纳德","2.01 米，锋线身材",83)]},C:{range:"185-197cm",players:[P("扎克·拉文","1.96 米，身材标准的得分后卫",74),P("德怀恩·韦德","1.93 米的得分后卫",74),P("拉塞尔·威斯布鲁克","1.91 米的控卫",74),P("斯蒂芬·库里","1.88 米，后卫标准身高",74),P("凯里·欧文","1.88 米，标准后卫身材",74)]},D:{range:"<185cm",players:[P("小以赛亚·托马斯","1.75 米，联盟最矮球员之一",65),P("内特·罗宾逊","1.75 米的扣篮王",65),P("斯伯特·韦伯","1.70 米的扣篮王",65),P("穆吉·博格斯","1.60 米，NBA 历史最矮球员",65)]}} },
+  { name:"臂展", tiers:{S:{range:"≥235cm",players:[P("马努特·波尔","历史级的长臂",97),P("塔科·法尔","臂展约 2.44 米",97),P("穆罕默德·班巴","臂展约 2.39 米",97),P("维克多·文班亚马","臂展约 2.44 米，封盖覆盖全场",97),P("鲁迪·戈贝尔","约 2.36 米臂展，禁区封锁",97)]},A:{range:"225-234cm",players:[P("安东尼·戴维斯","臂展约 2.27 米",91),P("德怀特·霍华德","臂展约 2.27 米",91),P("凯文·杜兰特","臂展约 2.26 米，出手点极高",91),P("乔尔·恩比德","臂展约 2.26 米",91),P("扬尼斯·阿德托昆博","臂展约 2.26 米",91)]},B:{range:"210-224cm",players:[P("科怀·伦纳德","臂展约 2.21 米，大手大臂展",83),P("勒布朗·詹姆斯","臂展约 2.14 米",83),P("卢卡·东契奇","臂展约 2.11 米",83),P("杰森·塔图姆","臂展约 2.11 米",83),P("保罗·乔治","臂展约 2.11 米",83)]},C:{range:"195-209cm",players:[P("德怀恩·韦德","臂展约 2.08 米",74),P("克莱·汤普森","臂展约 2.06 米",74),P("德文·布克","臂展约 2.03 米",74),P("多诺万·米切尔","臂展约 2.03 米",74),P("吉米·巴特勒","臂展约 2.01 米",74)]},D:{range:"<195cm",players:[P("斯蒂芬·库里","臂展约 1.93 米，靠技术弥补",65),P("特雷·杨","小个子，臂展偏短",65),P("史蒂夫·纳什","臂展约 1.91 米",65),P("小以赛亚·托马斯","身材矮小，臂展有限",65)]}} },
+];
+
+const athletes=[...new Set(data.flatMap(d=>Object.values(d.tiers).flatMap(t=>t.players.map(p=>p.n))))];
+function who(k){
+ const list=athletes.filter(n=>n.endsWith(k));if(list.length!==1)throw Error(k+" "+list);return list[0]
+}
+const plus=[
+ ["罚球","站上罚球线后的得分把握","斯蒂芬·库里 纳什 诺维茨基 雷·阿伦 利拉德|杜兰特 欧文 克里斯·保罗 科比·布莱恩特 雷吉·米勒|塔图姆 约基奇 姚明 德罗赞 伦纳德|勒布朗·詹姆斯 邓肯 东契奇 韦德 奥拉朱旺|奥尼尔 本·西蒙斯 霍华德 德安德烈·乔丹 安德烈·德拉蒙德"],
+ ["背身技术","低位脚步和背打创造出手机会","奥拉朱旺 邓肯 奥尼尔 约基奇 麦克海尔|科比·布莱恩特 迈克尔·乔丹 恩比德 姚明 诺维茨基|巴特勒 塔图姆 勒布朗·詹姆斯 东契奇 德罗赞|布克 爱德华兹 韦德 皮蓬 巴姆·阿德巴约|特雷·杨 斯蒂芬·库里 艾弗森 纳什 莫兰特"],
+ ["无球跑动","通过掩护、空切和反跑创造空间","斯蒂芬·库里 理查德·汉密尔顿 克莱·汤普森 雷吉·米勒 雷·阿伦|科沃尔 邓肯·罗宾逊 布克 迈克尔·乔丹 米德尔顿|巴特勒 杜兰特 卡特 德罗赞 拉文|欧文 福克斯 克里斯·保罗 利拉德 韦德|哈登 东契奇 本·西蒙斯 安德烈·德拉蒙德 兰多夫"],
+ ["篮球智商","本局的战术阅读与决策能力","约基奇 勒布朗·詹姆斯 克里斯·保罗 魔术师约翰逊 伯德|邓肯 隆多 基德 德雷蒙德·格林 纳什|布克 爱德华兹 塔图姆 保罗·乔治 欧文|莫兰特 拉文 霍华德 卡佩拉 阿隆·戈登|贾维尔·麦基 尼克·杨 兰斯·史蒂芬森 肯塔维奥斯·考德威尔-波普 迪昂·维特斯"],
+ ["关键球","比分胶着时的回合处理","迈克尔·乔丹 科比·布莱恩特 伯德 利拉德 雷吉·米勒|欧文 斯蒂芬·库里 雷·阿伦 勒布朗·詹姆斯 杜兰特|塔图姆 布克 克里斯·保罗 韦德 巴特勒|阿隆·戈登 盖伊 保罗·乔治 唐斯 戈贝尔|德安德烈·乔丹 安德烈·德拉蒙德 卡佩拉 霍华德 本·西蒙斯"],
+ ["耐伤性","只影响模拟生涯长度与出勤，不计入巅峰总评","斯托克顿 卡尔·马龙 AC·格林 布里奇斯 勒布朗·詹姆斯|威斯布鲁克 邓肯 哈登 约基奇 卡特|保罗 奥尼尔 斯蒂芬·库里 塔图姆 皮蓬|杜兰特 欧文 巴特勒 拉文 保罗·乔治|德里克·罗斯 姚明 恩比德 威廉森 奥登"]
+];
+athletes.push("凯文·麦克海尔","鲁迪·盖伊","格雷格·奥登","AC·格林","贾维尔·麦基","尼克·杨","兰斯·史蒂芬森","肯塔维奥斯·考德威尔-波普","迪昂·维特斯");
+for(const [name,description,groups] of plus){
+ const tiers={};
+ groups.split("|").forEach((line,i)=>{
+  const tier="SABCD"[i],range=data[0].tiers[tier].range;
+  const players=line.split(" ").map((key,j)=>P(who(key),description,[[99,98,97,96,95],[94,93,92,91,90],[87,86,85,84,83],[79,77,76,74,72],[68,66,64,62,60]][i][j]));
+  tiers[tier]={range,players}
+ });
+ data.push({name,tiers});
+}
+// 每个池至少 25 位不同球员，即使其他 23 人和原人选都要排除也能重抽。
+for(const d of data){
+ const set=new Set(Object.values(d.tiers).flatMap(t=>t.players.map(p=>p.n)));
+ if(set.size<25){
+ const extras=d.name==="臂展"?["肖恩·马里昂","安德烈·伊格达拉"]:["肖恩·马里昂","安德烈·伊格达拉","格兰特·希尔"];
+ for(const n of extras){if(set.size>=25)break;if(set.has(n))continue;
+ const tier=d.name==="臂展"?"B":"C";
+ d.tiers[tier].players.push(P(n,"巅峰转盘 · "+d.name+"估值",tier==="B"?83:78));set.add(n)}
+ }
+ if(set.size<25)throw Error(d.name)
+}
+
+const tierWeights = [
+  {tier:"S",weight:10, name:"顶级天花板"},
+  {tier:"A",weight:14,name:"精英全明星"},
+  {tier:"B",weight:28,name:"优质首发"},
+  {tier:"C",weight:32,name:"普通轮换"},
+  {tier:"D",weight:16,name:"短板项"}
+];
+const TIER_COLOR = {S:"#c7372d",A:"#b85a10",B:"#2565a5",C:"#1e735b",D:"#656b70"};
+
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const spinBtn = document.getElementById("spinBtn");
+const resultEl = document.getElementById("result");
+const histEl = document.getElementById("hist");
+const evalEl = document.getElementById("eval");
+const boardListEl = document.getElementById("boardList");
+const detailMask = document.getElementById("detailMask");
+const detailBox = document.getElementById("detailBox");
+const REC_KEY = "nba2k-wheel-records-v3";
+let memRecords = null;
+const safeText = x => typeof x==="string" && !/[<>]/.test(x);
+function validRecord(rec){
+ return rec && Number.isFinite(rec.id)&&Number.isFinite(rec.ts)&&Number.isFinite(rec.ovr)&&
+ [rec.role,rec.arch,rec.position].every(safeText)&&Array.isArray(rec.order)&&rec.order.length===data.length&&
+ data.every(({name,tiers})=>{
+ const d=rec.drawn?.[name];
+ return rec.order.includes(name)&&d&&Object.hasOwn(tiers,d.tier)&&typeof d.tier==="string"&&Number.isFinite(d.val)&&safeText(d.player)&&safeText(d.gloss);
+ });
+}
+function loadRecords(){
+  if(memRecords) return memRecords;
+  try{ const rows=JSON.parse(localStorage.getItem(REC_KEY) || "[]"); return Array.isArray(rows)?rows.filter(validRecord).map(x=>{if(x.model===30)return x;const e=evaluate(x.drawn);return {...x,model:30,ovr:e.ovr,role:roleOf(e.ovr),arch:e.arch[1],position:e.position}}):[]; }catch(e){ return []; }
+}
+function saveRecords(list){
+  memRecords = list;
+  try{ localStorage.setItem(REC_KEY, JSON.stringify(list)); memRecords=null; }catch(e){document.querySelector(".board-head h2").textContent="排行榜 · 仅本页有效";}
+}
+let roundId = Date.now();
+function fmtDate(ts){
+  const d = new Date(ts), p = n => String(n).padStart(2,"0");
+  return `${d.getMonth()+1}月${d.getDate()}日 ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function renderBoard(){
+  const list = loadRecords().slice().sort((a,b) => b.ovr - a.ovr || b.ts-a.ts);
+  if(!list.length){ boardListEl.innerHTML = '<li class="empty2">暂无记录，抽满一轮自动上榜</li>'; return; }
+  boardListEl.innerHTML = list.map((r,i) => {
+    const s = r.order.filter(n => r.drawn[n].tier === "S").length;
+    const a = r.order.filter(n => r.drawn[n].tier === "A").length;
+    return `<li data-id="${r.id}"><span class="rank">${i+1}</span><span class="score">${r.ovr.toFixed(1)}</span>
+      <span class="meta"><b>${r.arch}</b><span>${r.role} · ${r.position} · ${fmtDate(r.ts)}</span></span>
+      <span class="tiers">S×${s}<br>A×${a}</span></li>`;
+  }).join("");
+  boardListEl.querySelectorAll("li[data-id]").forEach(li =>
+    li.addEventListener("click", () => openDetail(+li.dataset.id)));
+}
+function openDetail(id){
+  const r = loadRecords().find(x => x.id === id);
+  if(!r) return;
+  detailBox.innerHTML = `
+    <div class="d-head"><div>
+      <div class="d-score">综合 ${r.ovr.toFixed(1)}</div>
+      <div class="d-role">${r.role} · ${r.arch}（${r.position}）</div>
+      <div class="d-sub">${fmtDate(r.ts)}</div>
+    </div><button class="ghost small" id="detailClose">关闭</button></div>
+    <div class="pro">${badges(r.drawn).join(" · ")}<div class="line">模拟历史 #${career(evaluate(r.drawn),id).rank}</div>${seasonHTML(career(evaluate(r.drawn),id))}<button id="pastPhoto">球员卡</button></div>
+    <p class="line">${evaluate(r.drawn).rarity>0?"位置特长 · "+evaluate(r.drawn).rareName+" +"+evaluate(r.drawn).rarity.toFixed(2):""}</p>
+    <details><summary>能力图与选秀记录</summary><canvas id="detailRadar" width="640" height="560"></canvas>
+    <ol>${r.order.map((name,i) => { const h = r.drawn[name]; return `
+      <li><span class="no">${i+1}</span><span class="chip t-${h.tier}">${h.tier}</span>
+      <span class="an">${name}</span>
+      <span class="pn">${h.player}<small>${h.gloss}</small></span>
+      <span class="vv">${valueText(name,h)}</span></li>`; }).join("")}</ol></details>`;
+  detailMask.hidden = false;const past=evaluate(r.drawn);detailBox.querySelector(".pro").insertAdjacentHTML("afterend","<details><summary>能力联动</summary>"+report(past)+"</details>");$("pastPhoto").onclick=()=>offerCard(past,career(past,id),r.drawn,id);
+  document.getElementById("detailClose").addEventListener("click", () => detailMask.hidden = true);
+  detailMask.scrollTop=0; drawRadar(evaluate(r.drawn).cat, document.getElementById("detailRadar"));
+}
+detailMask.addEventListener("click", e => { if(e.target === detailMask) detailMask.hidden = true; });
+document.getElementById("clearBtn").addEventListener("click", () => {
+  if(loadRecords().length && confirm("确定清空全部排行榜记录吗？")){ saveRecords([]); renderBoard(); }
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.querySelector("dialog[open]"))detailMask.hidden=true});
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let fastMode = false;
+const spinMs = () => fastMode ? 650 : 2300;
+
+let currentRotation = 0;
+let spinning = false, cancelSpin = null;
+function lockSpin(on){
+ spinning=on;syncButton();
+ spinBtn.disabled=on;
+ document.getElementById("allBtn").disabled=on;
+ document.getElementById("fastBtn").disabled=on;
+}
+function alignWheel(index){
+ canvas.style.transition="none";
+ currentRotation=index==null?0:(360-index*360/data.length)%360;
+ canvas.style.transform="rotate("+currentRotation+"deg)";
+ void canvas.offsetWidth;
+}
+let drawn = {};          // 属性名 -> {tier, range, player, gloss, val}
+let lastDrawn = null;    // 最近抽到的属性名（转盘高亮）
+const order = [];        // 抽取顺序
+
+/* ---------- 绘制转盘 ---------- */
+function drawWheel(){
+ const g=ctx,pi=Math.PI,tau=2*pi,arc=tau/data.length;
+ g.save();g.clearRect(0,0,900,900);g.translate(450,450);
+ function ring(r,color,w=0){g.beginPath();g.arc(0,0,r,0,tau);if(w){g.strokeStyle=color;g.lineWidth=w;g.stroke()}else{g.fillStyle=color;g.fill()}}
+ ring(449,"#ebd3a1");ring(444,"#092f2a");ring(411,"#edc588",4);
+ data.forEach(({name},i)=>{
+  const h=drawn[name],last=name===lastDrawn;
+  g.save();g.rotate(i*arc-pi/2);
+  g.beginPath();g.moveTo(0,0);g.arc(0,0,407,-arc/2,arc/2);g.closePath();
+  g.fillStyle=last?"#ff8044":h?"#b0b6a2":i%2?"#fff2d1":"#c4d9c2";g.fill();
+  g.strokeStyle="#174438";g.lineWidth=2;g.stroke();
+  g.textAlign="center";g.textBaseline="middle";g.font='900 32px '+FONT;
+  g.fillStyle=h&&!last?"#3b554a":"#082f2b";
+  const flip=Math.cos(i*arc-pi/2+currentRotation*pi/180)<-0.001;
+  g.save();g.translate(296,0);if(flip)g.rotate(pi);g.fillText(name,0,1,162);g.restore();
+  g.save();g.translate(385,0);
+  if(h){ring(19,TIER_COLOR[h.tier]);g.font="bold 26px Arial";g.fillStyle="white";g.rotate(-(i*arc-pi/2+currentRotation*pi/180));g.fillText(h.tier,0,2)}
+  else ring(5,i%2?"#b45427":"#2f6656");
+  g.restore();g.translate(428,0);ring(6.5,h?"#ff783d":"#f6dfaf");g.restore()
+ });
+ for(let i=0;i<120;i++){if(i%5===0)continue;g.save();g.rotate(i*tau/120);g.fillStyle="#f6dfaf99";g.fillRect(423,-1.5,10,3);g.restore()}
+ ring(174,"#0b392f");ring(167,"#f3d099",3);ring(132,"#f3d099",2);
+ for(let i=0;i<24;i++){g.save();g.rotate(i*arc);g.translate(150,0);g.fillStyle=i%6===0?"#f77b42":"#e8dbb0";g.font="bold 20px Arial";g.textAlign="center";g.textBaseline="middle";g.rotate(pi/2);g.fillText(i%6===0?"★":"•",0,1);g.restore()}
+ g.restore()
+}
+/* ---------- 抽取逻辑 ---------- */
+const remaining = () => data.map((d,i)=>i).filter(i => !drawn[data[i].name]);
+const finished = () => remaining().length === 0;
+
+function syncButton(){
+  updateUI();
+  const left = remaining().length;
+  spinBtn.textContent = left === 0 ? "查看巅峰档案 ↓" : (spinning?"转动中…":order.length?"继续抽取":"开始抽取");
+  document.getElementById("count").textContent = `${order.length} / ${data.length}`;
+}
+
+function spin(){
+  if(spinning) return;
+  if(finished()){ evalEl.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block:"start"}); return; }
+  instant.hidden=true;keepInView(canvas.parentElement);
+  lockSpin(true);
+  resultEl.innerHTML = '<div class="busy-note">转动中……</div>';
+
+  const n = data.length, arcDeg = 360/n;
+  const pool = remaining();
+  const index = pool[Math.floor(Math.random()*pool.length)];
+  if(reduceMotion){alignWheel(index);reveal(index);return;}
+  const jitter = (Math.random()-.5)*arcDeg*.6;
+  const finalAngle = currentRotation - (currentRotation % 360) + (fastMode?1:3)*360 + (360 - index*arcDeg) + jitter;
+  currentRotation = finalAngle;
+
+  let settled = false;
+  const finish = () => {
+    if(settled) return; settled = true;
+    canvas.removeEventListener("transitionend", onEnd);
+    clearTimeout(timer);cancelAnimationFrame(clickTimer);tone(190,.14,0,"triangle",.24,65); cancelSpin=null;
+    reveal(index);
+  };
+  const onEnd = e => { if(e.target === canvas && e.propertyName === "transform") finish(); };
+  canvas.addEventListener("transitionend", onEnd);
+  const timer = setTimeout(finish, spinMs() + 400);
+
+  cancelSpin=()=>{settled=true;canvas.removeEventListener("transitionend",onEnd);clearTimeout(timer)};
+  canvas.style.transition = `transform ${spinMs()}ms cubic-bezier(.12,.7,.1,1)`;
+  canvas.style.transform = `rotate(${finalAngle}deg)`;ticks(spinMs());
+}
+
+function pickDraw(index){
+  const item = data[index];
+  const used=new Set(Object.values(drawn).map(d=>d.player));
+  const available=tierWeights.filter(t=>item.tiers[t.tier].players.some(p=>!used.has(p.n)));
+  let roll=Math.random()*available.reduce((sum,t)=>sum+t.weight,0);
+  const tier=(available.find(t=>(roll-=t.weight)<0)||available.at(-1)).tier;
+  const info=item.tiers[tier],pool=info.players.filter(p=>!used.has(p.n));
+  const pick = pool[Math.floor(Math.random()*pool.length)];
+  return {item, tier, info, pick};
+}
+function commitDraw(index, d){
+  drawn[d.item.name] = {tier:d.tier, range:d.info.range, player:d.pick.n, gloss:d.pick.t, val:d.pick.v};
+  if(!order.includes(d.item.name))order.push(d.item.name);
+  lastDrawn = d.item.name;
+}
+function grade(name,d){
+ if(["身高","臂展","耐伤性"].includes(name))return d.tier;
+ return ({97:"S+",98:"SS",99:"SSS"})[d.val]||d.tier;
+}
+function valueText(name,d){
+ return ["身高","臂展"].includes(name)?d.range:d.val+" 分";
+}
+const instant=document.getElementById("instant");
+instant.onclick=()=>instant.hidden=true;
+function keepInView(el){
+ const rect=el.getBoundingClientRect();
+ if(rect.top<4||rect.bottom>innerHeight-4)el.scrollIntoView({block:"center",behavior:"instant"});
+}
+function flashPick(previous=null){
+ const h=drawn[lastDrawn];
+ instant.style.setProperty("--accent",TIER_COLOR[h.tier]);
+ instant.classList.toggle("gold",h.tier==="S");
+ instant.innerHTML='<span class="pickrow"><span class="chip">'+grade(lastDrawn,h)+'</span>'+lastDrawn+' · '+valueText(lastDrawn,h)+'</span><strong>'+h.player+'</strong>'+
+ (previous?'<small>原 '+previous.tier+' 档 · '+valueText(lastDrawn,previous)+' → 已锁定</small>':'')+
+ (finished()?'<small class="total">综合 '+evaluate().ovr.toFixed(1)+' · '+roleOf(evaluate().ovr)+'</small>':'');
+ if(finished()){
+   const E=evaluate();
+   if(E.positionBadges.length)instant.innerHTML+='<small style="color:#ffce78">✦ '+E.positionBadges.join(" · ")+'</small>';
+ }
+ instant.hidden=false;
+ keepInView(instant);
+}
+function reveal(index){
+  const d = pickDraw(index);
+  const {item, tier, info, pick} = d;
+  commitDraw(index,d);
+  resultEl.innerHTML=`<div class="board" style="--tc:${TIER_COLOR[tier]}">
+    <div class="letter">${tier}</div><div class="attr">第 ${order.length} 抽 · ${item.name}</div>
+    <div class="range">${valueText(item.name,drawn[item.name])}</div>
+    <div class="player">${pick.n}</div><div class="gloss">${pick.t}</div></div>`;
+  renderHistory();drawWheel();syncButton();lockSpin(false);
+  if(finished())showEval();
+  flashPick();celebration(tier==="S");
+}
+function drawAll(){
+  if(spinning) return;
+  if(finished()){ evalEl.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block:"start"}); return; }
+  let last = null;
+  while(!finished()){
+    const pool = remaining();
+    const index = pool[Math.floor(Math.random()*pool.length)];
+    last = pickDraw(index);
+    commitDraw(index, last);
+  }
+  alignWheel(data.indexOf(last.item));celebration(order.some(n=>drawn[n].tier==="S"));
+  resultEl.innerHTML = `<div class="board" style="--tc:${TIER_COLOR[last.tier]}">
+    <div class="letter">${last.tier}</div><div class="attr">第 ${order.length} 抽 · ${last.item.name}</div>
+    <div class="range">${valueText(last.item.name,drawn[last.item.name])}</div><div class="player">${last.pick.n}</div>
+    <div class="gloss">${last.pick.t}</div></div>`;
+  renderHistory(); drawWheel(); syncButton();
+  showEval();flashPick();
+}
+
+function reset(){
+  instant.hidden=true;
+  changed.clear();cancelAnimationFrame(clickTimer);cancelSpin?.(); cancelSpin=null; 
+  lockSpin(false); alignWheel(null);
+  drawn = {}; order.length = 0; lastDrawn = null; roundId = Math.max(roundId+1,Date.now());
+  evalEl.hidden = true; evalEl.innerHTML = "";
+  resultEl.innerHTML = '<div class="idle">24 项属性 · 2 次重抽</div>';
+  renderHistory(); drawWheel(); syncButton();
+  window.scrollTo({top:0, behavior: reduceMotion ? "auto" : "smooth"});
+}
+
+function renderHistory(){
+  histEl.innerHTML = order.length ? order.map((name, idx) => {
+    const h = drawn[name];
+    const val = (name==="身高"||name==="臂展") ? "" : ` · ${h.val}`;
+    return `<li class="${name===lastDrawn ? "latest" : ""}"><span class="chip t-${h.tier}">${h.tier}</span>
+      <span class="p">${h.player}</span><span class="a">${changed.has(name)?"已锁 · ":""}${name} ${h.range}${val}</span>
+      <span class="g">${h.gloss}</span></li>`;
+  }).join("") : '<li class="empty"><svg viewBox="0 0 88 66" fill="none" aria-hidden="true"><path d="M1 20h32M8 32h24M16 44h15" stroke="#0b352f" stroke-width="5"/><g transform="rotate(-25 54 33)" stroke="#0b352f" stroke-width="3.5"><circle cx="54" cy="33" r="29" fill="#ff753b"/><path d="M25 33h58M54 4v58M38 9q19 24 0 48M70 9q-19 24 0 48"/></g></svg>等待首抽</li>';
+  histEl.querySelectorAll("li:not(.empty)").forEach(li =>
+    li.addEventListener("click", () => li.classList.toggle("open")));
+  histEl.scrollTop = histEl.scrollHeight;
+}
+
+function renderLegend(){
+  document.getElementById("legend").innerHTML = tierWeights.map(t => `
+    <div class="row">
+      <span class="chip t-${t.tier}">${t.tier}</span>
+      <div class="bar"><i class="t-${t.tier}" style="width:${t.weight/32*100}%"></i></div>
+      <b>${t.weight}%</b>
+    </div>`).join("");
+}
+
+/* ---------- 综合评价（自拟的玩法评估模型，非 2K 官方公式） ---------- */
+const TP = {S:97, A:91, B:83.5, C:74.5, D:65};          // 各档位取中间值
+const RANK = {S:4, A:3, B:2, C:1, D:0};
+const SKILLS = ["三分","中投","运球","无球速度","持球速度","耐力","弹跳","力量","突破上篮","切入扣篮","传球准确性","外线防守","内线防守","盖帽","抢断","篮板","罚球","背身技术","无球跑动","篮球智商","关键球"];
+const WEIGHTS = {
+  guard:{三分:1.2,中投:1,运球:1.3,无球速度:.8,持球速度:1,耐力:.7,弹跳:.6,力量:.6,突破上篮:1.1,切入扣篮:.6,传球准确性:1.3,外线防守:1,内线防守:.3,盖帽:.3,抢断:.8,篮板:.6},
+  wing:{三分:1.2,中投:1,运球:1,无球速度:.9,持球速度:.9,耐力:.8,弹跳:.9,力量:.9,突破上篮:1,切入扣篮:.8,传球准确性:1,外线防守:1.1,内线防守:.6,盖帽:.6,抢断:.8,篮板:.9},
+  big:{三分:.8,中投:.9,运球:.5,无球速度:.7,持球速度:.5,耐力:.8,弹跳:.9,力量:1.2,突破上篮:.9,切入扣篮:1,传球准确性:.8,外线防守:.7,内线防守:1.3,盖帽:1.1,抢断:.5,篮板:1.3}
+};
+for(const [g,w] of Object.entries(WEIGHTS))Object.assign(w,{罚球:.65,背身技术:g==="big"?1:g==="wing"?.55:.2,无球跑动:g==="big"?.45:.8,篮球智商:1,关键球:.85});
+const avg = a => a.reduce((s,x)=>s+x,0)/a.length;
+
+const ROLE_TABLE = [
+  [96,"GOAT 潜力"],[94,"历史前十潜力"],[91,"历史级巨星"],[88,"MVP 级核心"],[85,"全明星球员"],[79,"优质首发"],[74,"稳定轮换"],[70,"边缘轮换"],[-1,"G 联盟 / 海外联赛"]
+];
+const roleOf = s => ROLE_TABLE.find(r => s >= r[0])[1];
+
+function baseHonors(s){
+  if(s>=91) return ["5 次以上全明星，多个 MVP 级赛季","全 NBA 一阵常客，总冠军 / 总决赛 MVP 级核心","名人堂首轮候选"];
+  if(s>=88) return ["4–8 次全明星，MVP 候选","全 NBA 一 / 二阵","名人堂候选"];
+  if(s>=85) return ["2–5 次全明星","全 NBA 二 / 三阵，球队一号或二号核心"];
+  if(s>=79) return ["长期首发，0–2 次全明星（多为候补）","偶尔入围最佳防守 / 最快进步等奖项讨论"];
+  if(s>=74) return ["稳定轮换，数年首发","个人荣誉罕见，价值体现在角色与合同性价比"];
+  if(s>=70) return ["边缘轮换，靠一技之长留在联盟","几乎没有个人荣誉"];
+  return ["难以站稳 NBA 轮换","以 G 联盟或海外联赛为主"];
+}
+
+function evaluate(source=drawn){
+  const pt = n => source[n].val, rk = n => RANK[source[n].tier];
+  const vals = SKILLS.map(n => [n, pt(n)]);
+  const ht0 = source["身高"].tier;
+  const body = avg([pt("身高"),pt("臂展")]);
+  const inside=avg([pt("内线防守"),pt("篮板"),pt("力量"),pt("盖帽")]);
+  const handle=avg([pt("运球"),pt("持球速度"),pt("传球准确性")]);
+  const group=ht0==="S"?"big":ht0==="A"?(handle>=85&&inside<79?"wing":"big"):
+    ht0==="B"?(inside>=83&&body>=83&&inside>handle?"big":handle>=85&&handle>inside?"guard":"wing"):
+    ht0==="C"&&inside>=82&&handle<78?"wing":"guard";
+  const W=WEIGHTS[group];
+  const effective=(n,v)=>["三分","中投"].includes(n)&&v<65?65-(65-v)*.22:v;
+  const base=vals.reduce((s,[n,v])=>s+W[n]*effective(n,v),0)/Object.values(W).reduce((s,v)=>s+v,0);
+  const frame=(body-80)*(group==="big"?.108:group==="wing"?.072:.04);
+  const dribble=(Math.min(pt("运球"),pt("持球速度"))-76)*(group==="guard"?.065:.032);
+  const dunk=(Math.min(pt("切入扣篮"),avg([pt("弹跳"),pt("力量")]))-76)*.045;
+  const holes=-Math.min(3,vals.reduce((s,[n,v])=>s+(["三分","中投","罚球"].includes(n)?0:Math.max(0,62-v)*W[n]*.065),0));
+  const paths=[
+    ["组织核心","运球","持球速度","传球准确性"],
+    ["持球投射","运球","三分","中投"],
+    ["突破核心","持球速度","突破上篮","切入扣篮"],
+    ["外线铁闸","外线防守","抢断","无球速度"],
+    ["禁区支柱","内线防守","盖帽","篮板"],
+    ["强力终结","切入扣篮","力量","弹跳"],
+    ["攻防锋线","三分","外线防守","突破上篮"]
+  ];
+  const best=paths.map(([label,...skills])=>{
+    const scores=skills.map(pt);
+    return {label,skills,level:.65*avg(scores)+.35*Math.min(...scores)};
+  }).sort((a,b)=>b.level-a.level)[0];
+  const countS=data.filter(x=>rk(x.name)===4).length;
+  const countD=data.filter(x=>rk(x.name)===0).length;
+  const core=Math.max(0,Math.min(1.32,(best.level-89)*.2));
+  const rareTable={
+    guard:[["盖帽",1.5],["篮板",1.2],["内线防守",1],["力量",.8]],
+    big:[["运球",1.5],["持球速度",1.5],["传球准确性",1.2],["三分",1.2],["外线防守",1]],
+    wing:[["组织",1]]
+  };
+  const traits=rareTable[group].map(([name,bonus])=>{
+    const v=name==="组织"?handle:pt(name);
+    const full=name==="组织"?v>=95:rk(name)===4;
+    const partial=(group==="guard"&&name==="篮板")||(group==="big"&&name==="运球");
+    return {name,amount:full?bonus:partial?Math.max(0,v-90)*.075:0};
+  }).filter(x=>x.amount>0);
+  if(group==="wing"&&handle<95&&pt("传球准确性")>90)
+    traits.push({name:"传球准确性",amount:(pt("传球准确性")-90)*.075});
+  const subtotal=traits.reduce((n,x)=>n+x.amount,0);
+  const rarity=Math.min(3,subtotal);
+  const rareName=traits.map(x=>x.name).join("、")||"未触发";
+  const positionBadges=[];
+  const pair=(a,b)=>rk(a)===4&&rk(b)===4;
+  if(group==="guard"&&pair("盖帽","篮板"))positionBadges.push("禁区魔盗");
+  if(group==="guard"&&pair("力量","切入扣篮"))positionBadges.push("重型冲击手");
+  if(group==="big"&&pair("运球","持球速度"))positionBadges.push("巨型后卫");
+  if(group==="big"&&pair("三分","盖帽"))positionBadges.push("空间堡垒");
+  const depth=countD-(rk("耐伤性")===0?1:0)===0?Math.min(.5,.12*(countS-(rk("耐伤性")===4?1:0))):0;
+  const clip01=v=>Math.max(0,Math.min(1,v)),high=(n,lo=78)=>clip01((pt(n)-lo)/(95-lo)),low=(n,hi=77)=>clip01((hi-pt(n))/20);
+  const gravity=.68*pt("三分")+.32*pt("中投");
+  const engine=clip01((handle-76)/15);
+  const impact=[];
+  function effect(name,v,keys){if(Math.abs(v)>=.005)impact.push({name,v,keys})}
+  effect("持球人被放空，突破路线受阻",-3.2*engine*clip01((76-gravity)/18),["三分","中投"]);
+  effect("投射拉开空间，突破分球提速",2.1*engine*clip01((gravity-77)/17),["三分","中投","运球","传球准确性"]);
+  effect("体能不足，跑动投篮受限",-1.65*high("三分")*low("耐力"),["耐力"]);
+  effect("缺少控球，难以自主攻筐",-(group==="big"?.24:1.6)*high("突破上篮")*low("运球"),["运球"]);
+  effect("内线对抗不足，卡位受限",-(group==="big"?2.1:.35)*low("力量")*clip01((inside-65)/18),["力量"]);
+  effect("持球分配失衡",-(group==="guard"?1.9:.55)*high("运球")*low("传球准确性"),["传球准确性"]);
+  effect("罚球短板限制强攻收益",-1.35*low("罚球")*Math.max(high("突破上篮"),high("背身技术")),["罚球"]);
+  effect("持续无球牵制",1.55*high("三分")*Math.min(high("无球跑动",72),high("耐力",72)),["三分","无球跑动","耐力"]);
+  effect("低位强攻与造犯规",1.5*high("背身技术")*high("力量",72)*high("罚球",67),["力量","背身技术","罚球"]);
+  effect("阅读防守，掌控关键回合",1.1*high("篮球智商")*high("关键球")*Math.max(high("中投"),high("传球准确性")),["篮球智商","关键球"]);
+  const links=impact.reduce((s,x)=>s+x.v,0);
+  const signature=vals.map(([n,v])=>({n,v,bonus:({97:.35,98:.8,99:1.65}[v]||0)*(n==="三分"?1.5:Math.min(1,W[n]))})).sort((a,b)=>b.bonus-a.bonus)[0];
+  const routes=[
+   ["极致得分","中投","突破上篮","关键球","运球"],
+   ["全能统治","传球准确性","力量","突破上篮","外线防守"],
+   ["内线统治","背身技术","力量","内线防守","篮板"],
+   ["投射革命","三分","运球","无球跑动","耐力"],
+   ["组织统治","传球准确性","运球","篮球智商","持球速度"],
+   ["攻防一体","外线防守","中投","抢断","突破上篮"]
+  ].map(([label,...keys])=>({label,keys,power:avg(keys.map(pt)),min:Math.min(...keys.map(pt))}))
+   .sort((a,b)=>b.power-a.power);
+  const route=routes.find(x=>x.power>=90&&x.min>=78)||routes[0];
+  const raw=Math.max(40,Math.min(99,base+frame+dribble+dunk+holes+core+rarity+depth+links+signature.bonus));
+  const sorted = vals.slice().sort((a,b)=>b[1]-a[1]);
+  const top6 = avg(sorted.slice(0,6).map(v=>v[1])), bot6 = avg(sorted.slice(-6).map(v=>v[1]));
+  const roundScore=v=>Number(v.toFixed(1));
+  const ovr=roundScore(raw),ceil=roundScore(Math.max(raw,(raw+top6)/2)),floor=roundScore(Math.min(raw,(raw+bot6)/2));
+
+
+  const goat=ovr>=96||(ovr>=92&&route.power>=90&&route.min>=78);
+  const health=pt("耐伤性"),clutch=pt("关键球");
+  const cat = {
+    shoot:  avg([pt("三分"), pt("中投")]),
+    create: (2*avg([pt("运球"), pt("持球速度")]) + pt("传球准确性"))/3,
+    finish: avg([pt("突破上篮"), pt("切入扣篮")]),
+    ath:    avg([pt("无球速度"), pt("弹跳"), pt("力量"), pt("耐力")]),
+    pD:     avg([pt("外线防守"), pt("抢断")]),
+    iD:     avg([pt("内线防守"), pt("盖帽"), body]),
+    reb:    .8*pt("篮板")+.2*body,
+    body
+  };
+
+  /* 位置与模板 */
+  const ht = ht0;
+  const position = ht==="B"&&group==="big"?"大前锋 / 小球中锋":ht==="A"&&group==="wing"?"组织前锋 (PF)":ht==="C"&&group==="wing"?"侧翼 (SG/SF)":group==="big" ? (ht==="S" ? "中锋 (C)" : "中锋 / 大前锋 (C/PF)")
+    : group==="wing" ? (cat.create>=84 ? "前锋 / 组织前锋 (SF/PF)" : "前锋 (SF/PF)")
+    : (ht==="D" ? "控卫 (PG)" : cat.create>=80 ? "控卫 / 得分后卫 (PG/SG)" : "得分后卫 / 小前锋 (SG/SF)");
+
+  const rules = {
+    big:[
+      [cat.iD>=84&&pt("三分")>=78,"两端全能大个子","既能护框又能在外线威胁防守，攻防两端都不掉线。",["安东尼·戴维斯","乔尔·恩比德"]],
+      [pt("三分")>=78,"空间型大个子","用投射把对手的护框人拉出禁区，为队友打开空间。",["德克·诺维茨基","卡尔-安东尼·唐斯"]],
+      [cat.create>=78&&pt("传球准确性")>=80,"策应中锋","以高位策应和传球驱动进攻，是球队的发牌手。",["尼古拉·约基奇","多曼塔斯·萨博尼斯"]],
+      [cat.iD>=82,"护框中锋","防守端的定海神针，靠封盖和威慑改变对手的进攻选择。",["鲁迪·戈贝尔","迪肯贝·穆托姆博"]],
+      [cat.ath>=76&&cat.finish>=78,"空接终结者","挡拆顺下、空中接力，是最稳定的篮下终结点。",["德安德烈·乔丹","克林特·卡佩拉"]],
+      [true,"传统内线","背靠篮筐的老派内线，价值集中在篮下与篮板区。",["德怀特·霍华德","安德烈·德拉蒙德"]]
+    ],
+    wing:[
+      [cat.ath>=82&&cat.finish>=82,"运动型突击手","靠爆发力冲击篮筐，快攻与反击中最具杀伤力。",["文斯·卡特","安东尼·爱德华兹"]],
+      [pt("三分")>=84&&pt("外线防守")>=80,"三分＋防守锋线","外线投射与对位防守兼备，是任何阵容都需要的拼图。",["克莱·汤普森","米卡尔·布里奇斯"]],
+      [cat.create>=82&&pt("传球准确性")>=82,"组织型锋线","锋线身材却拥有后卫的组织能力，能在场上担任第二发牌手。",["勒布朗·詹姆斯","卢卡·东契奇"]],
+      [cat.shoot>=82,"得分型锋线","中远距离投篮是主要得分手段。",["凯文·杜兰特","杰森·塔图姆"]],
+      [cat.pD>=82,"锁防锋线","对位最强的外线球员，防守端的第一选择。",["科怀·伦纳德","吉米·巴特勒"]],
+      [cat.ath>=80&&pt("力量")>=80,"力量型前锋","以身体对抗和冲击力取胜，擅长内线终结与造犯规。",["扬尼斯·阿德托昆博","查尔斯·巴克利"]],
+      [true,"功能型锋线","但能在多个位置完成球队分配的任务。",[]]
+    ],
+    guard:[
+      [cat.create>=84&&pt("传球准确性")>=84,"组织大师","掌控比赛节奏，让队友获得最舒服的出手机会。",["克里斯·保罗","史蒂夫·纳什"]],
+      [cat.shoot>=84&&pt("三分")>=84,"神射手","进攻的核心是投篮，拉开空间本身就是武器。",["斯蒂芬·库里","达米安·利拉德"]],
+      [cat.ath>=80&&cat.finish>=82,"爆发型突破后卫","靠速度与弹跳撕开防线，在篮下完成各种花式终结。",["贾·莫兰特","阿伦·艾弗森"]],
+      [cat.pD>=82,"防守型后卫","对位最强的持球人，用手速和强度制造失误。",["朱·霍勒迪","马库斯·斯玛特"]],
+      [cat.create>=76&&cat.shoot>=76,"双能卫","能控球也能得分，在组织与进攻之间自由切换。",["凯里·欧文","谢伊·吉尔吉斯-亚历山大"]],
+      [true,"功能型后卫","更多是球队体系里稳定的执行者。",[]]
+    ]
+  };
+  const arch = group==="guard"&&handle>=92&&pt("传球准确性")>=90&&cat.reb>=88 ?
+    [true,"三双型组织核心","高水平持球和传球配合出色的后场篮板能力，抢下篮板就能直接发起反击。",["拉简·隆多","拉塞尔·威斯布鲁克"]]:
+    rules[group].find(r => r[0]);
+  const wingTier = source["臂展"].tier;
+  let monster = "";
+  if((ht==="D"||ht==="C") && (wingTier==="S"||wingTier==="A")) monster = "体型异类：身高吃亏却有内线级的臂展，防守覆盖远超同身高球员。";
+  else if(ht==="S" && rk("无球速度")>=3) monster = "体型异类：巨人身高配精英速度，现实中几乎不存在的组合。";
+  else if(ht==="D" && rk("力量")>=3) monster = "体型异类：小个子却有内线级力量，对抗不吃亏。";
+  else if((ht==="S"||ht==="A") && rk("运球")>=3 && rk("传球准确性")>=3) monster = "体型异类：大个子却有后卫的控球与传球，组织核心打法。";
+
+  /* 生涯曲线 */
+  const burst = avg([pt("弹跳"), pt("无球速度"), pt("持球速度"), pt("切入扣篮")]);
+  const craft = avg([pt("三分"), pt("中投"), pt("传球准确性"), pt("运球")]);
+  let curve, peak, span, tail;
+  if(burst>=88 && craft>=86){ curve="全面型"; peak=[23,31]; span=[15,18]; tail="身体下滑后仍有技术兜底，是曲线最平滑的类型。"; }
+  else if(burst>=88){ curve="天赋爆发型"; peak=[22,27]; span=[11,14]; tail="30 岁前后弹跳与速度下滑，需要转型为投射或组织，否则角色会迅速缩小；高强度起跳与变向也使伤病风险偏高。"; }
+  else if(craft>=86){ curve="技术耐用型"; peak=[25,32]; span=[16,19]; tail="技术相对耐用，投射与组织能延长巅峰，晚年仍是球队的稳定支柱。"; }
+  else { curve="均衡型"; peak=[24,30]; span=[12,16]; tail="进入 30 岁后逐步降级为角色球员，靠经验与稳定性续约。"; }
+  if(ovr<74){peak=ovr<70?[20,22]:[21,24];span=ovr<70?[3,6]:[5,9];tail="留队取决于特长能否适应球队需求，也可能转战其他联赛。";}
+  const endur = rk("耐力");
+  if(endur<=0){ span=[Math.max(3,span[0]-2),Math.max(4,span[1]-2)]; peak=[peak[0],peak[1]-1]; }
+  else if(endur>=3){ span=[span[0]+1,span[1]+1]; }
+
+  const extra=health>=95?2:health>=88?1:health<70?-3:health<80?-1:0;
+  span=span.map(x=>Math.max(3,Math.min(22,x+extra)));
+  const strong = sorted.slice(0,3), weak = sorted.slice(-3).reverse();
+  const strong2 = sorted.slice(0,2).map(v=>v[0]), weak2 = sorted.slice(-2).map(v=>v[0]);
+
+  /* 荣誉 */
+  const skillHonors = (minRank) => {
+    const out = [], r = n => rk(n);
+    if(r("三分")>=minRank) out.push("三分大赛冠军 / 联盟三分王");
+    if(r("切入扣篮")>=minRank && r("弹跳")>=minRank) out.push("扣篮大赛冠军");
+    if(Math.max(r("外线防守"), r("内线防守"))>=minRank) out.push("最佳防守阵容 · 最佳防守球员候选");
+    if(r("篮板")>=minRank) out.push("篮板王");
+    if(r("传球准确性")>=minRank && r("运球")>=minRank-1) out.push("助攻王候选");
+    if(r("抢断")>=minRank) out.push("抢断王");
+    if(r("盖帽")>=minRank) out.push("盖帽王");
+    if(cat.shoot>=88 && cat.finish>=83 && ceil>=84) out.push("得分王候选");
+    return out;
+  };
+  const scen = (s, minRank, gate, spanArr) => ({
+    score:s, role:roleOf(s), span:spanArr,
+    honors: baseHonors(s).concat(s>=gate && minRank ? skillHonors(minRank) : [])
+  });
+  const floorScen   = scen(floor, 0, 99, [Math.max(3,span[0]-6), Math.max(5,span[1]-7)]);
+  const expectScen  = scen(ovr, 4, 75, span);
+  const ceilScen    = scen(ceil, 3, 73, [span[0]+1, span[1]+2]);
+
+  return {goat,route,impact,links,health,clutch,signature,traits,subtotal,positionBadges,core,rarity,rareName,depth,best,countS,countD,base,frame,dribble,dunk,holes,ovr, floor, ceil, cat, group, position, arch, monster, curve, peak, span, tail, strong, weak, strong2, weak2,
+          floorScen, expectScen, ceilScen};
+}
+
+function report(e){
+ const sign=n=>(n>0?"+":"")+n.toFixed(2);
+ const lines=e.impact.slice().sort((a,b)=>a.v-b.v);
+ const row=x=>'<div class="effect '+(x.v<0?'loss':'')+'"><span>'+x.name+'</span><em>'+sign(x.v)+'</em></div>';
+ const star=e.signature;
+ return '<section class="analysis"><b>'+(e.goat?'GOAT 潜力 · ':'优势路线 · ')+e.route.label+'</b><p>'+e.route.keys.join(' / ')+' · 均值 '+e.route.power.toFixed(1)+'</p>'+
+ (star.bonus?row({name:(star.v===99?'SSS':star.v===98?'SS':'S+')+' 招牌 · '+star.n+' '+star.v,v:star.bonus}):'')+
+ (lines.length?lines.map(row).join(""):'<p>本轮没有触发额外联动。</p>')+
+ '<p>能力联动合计 '+sign(e.links)+' · 招牌加成另计，仅取贡献最高的一项。耐伤性 '+e.health+'，不计入总评。</p></section>'
+}
+
+function attachLab(E){
+ const root=$("sandboxLab"),select=$("labSelect"),slider=$("labValue"),out=$("labOut");
+ const items=[...SKILLS,"耐伤性"];
+ select.innerHTML=items.map(n=>'<option>'+n+'</option>').join("");
+ function refresh(){
+ const key=select.value,v=+slider.value;
+ const modified=Object.assign({},drawn,{[key]:{...drawn[key],val:v,tier:v>=95?"S":v>=88?"A":v>=80?"B":v>=70?"C":"D"}});
+ const trial=evaluate(modified),delta=trial.ovr-E.ovr;
+ const source=career(E,roundId),test=career(trial,roundId);
+ const signed=x=>(x>0?"+":"")+x.toFixed(1);
+ $("labNow").textContent=drawn[key].val+" → "+v;
+ const diff=[...new Set([...E.impact,...trial.impact].map(x=>x.name))].map(name=>{
+ const get=e=>e.impact.find(x=>x.name===name)?.v||0;
+ const change=get(trial)-get(E);return Math.abs(change)<.05?"":'<p>'+name+"　"+signed(change)+'</p>'
+ }).join("");
+ const attendance=c=>Math.round(c.rows.reduce((s,r)=>s+r.games,0)/c.len);
+ out.innerHTML='<b>综合 '+E.ovr.toFixed(1)+' → '+trial.ovr.toFixed(1)+'（'+signed(delta)+'）</b><br>'+roleOf(trial.ovr)+(trial.goat?" · GOAT 候选":"")+diff+
+ '<p>同一生涯随机种子 · '+source.len+' → '+test.len+' 赛季，年均出场 '+attendance(source)+' → '+attendance(test)+' 场</p>';
+ }
+ function choose(){slider.value=drawn[select.value].val;refresh()}
+ select.value=E.impact.find(x=>x.v<0)?.keys[0]||"三分";
+ select.onchange=choose;slider.oninput=refresh;
+ root.querySelectorAll("[data-score]").forEach(btn=>btn.onclick=()=>{slider.value=btn.dataset.score;refresh()});
+ $("labBack").onclick=choose;choose()
+}
+
+function showEval(){
+  const E = evaluate();
+  const list = loadRecords();
+  const C=career(E,roundId),titles=badges(drawn);
+  { const previous=list.findIndex(r=>r.id===roundId);
+    if(previous>=0)list.splice(previous,1);
+    list.push({model:30,changes:[...changed],id:roundId, ts:Date.now(), ovr:E.ovr, role:roleOf(E.ovr),
+      arch:E.arch[1], position:E.position, order:order.slice(),
+      drawn:JSON.parse(JSON.stringify(drawn))});
+    saveRecords(list.slice(-200));
+    renderBoard();
+  }
+  const f = v => v.toFixed(1);
+  const bar = (label, v) => `<div class="cat"><span>${label}</span><div class="bar"><i style="width:${Math.max(4,Math.min(100,(v-55)/42*100))}%"></i></div><b>${Math.round(v)}</b></div>`;
+  const sw = list => list.map(([n,v]) => { const d = drawn[n]; return `<li><span class="chip t-${d.tier}">${d.tier}</span><span>${n} ${v} · ${d.player}</span></li>`; }).join("");
+  const card = (tag, s, cls) => `
+    <div class="card ${cls||""}">
+      <div class="tag">${tag} · 评分 ${f(s.score)}</div>
+      <div class="role">${s.role}</div>
+      <div class="meta">职业生涯约 ${s.span[0]}–${s.span[1]} 个赛季</div>
+      <ul>${s.honors.map(h=>`<li>${h}</li>`).join("")}</ul>
+    </div>`;
+  evalEl.innerHTML = `
+    <div class="cap"><b>巅峰档案</b><span>模拟历史 #${C.rank}</span></div>
+    <div class="hero"><strong>${f(E.ovr)}</strong><div><b>${E.arch[1]}</b><small>${roleOf(E.ovr)} · ${E.position.split(" (")[0]}</small></div></div>
+    <div class="brief"><span><i>强项</i>${E.strong[0][0]} ${E.strong[0][1]}</span><span><i>短板</i>${E.weak[0][0]} ${E.weak[0][1]}</span></div>
+    ${E.goat||titles.length?'<div class="medals">'+[E.goat?'GOAT 潜力':'',...titles].filter(Boolean).join(' · ')+'</div>':''}
+    <div class="pro">${seasonHTML(C)}</div>
+    <div class="actions"><button id="photo">球员卡</button><button class="ghost" id="shareBtn">复制战报</button><button class="ghost" id="again">再来一轮</button></div>
+    <details class="expand"><summary>球探报告</summary>
+    <p class="note">${E.arch[2]}${E.monster||""}${E.arch[3].length?"<br>风格参考 · "+E.arch[3].join(" / "):""}</p>
+    <canvas class="radar" id="radar" width="640" height="560" role="img" aria-label="能力雷达图"></canvas>
+    <div class="cols">
+      <div>
+        ${bar("投射",E.cat.shoot)}${bar("组织",E.cat.create)}${bar("终结",E.cat.finish)}${bar("运动",E.cat.ath)}
+        ${bar("外线防守",E.cat.pD)}${bar("内线防守",E.cat.iD)}${bar("篮板",E.cat.reb)}${bar("身体条件",E.cat.body)}
+      </div>
+      <div>
+        <div class="tag" style="color:var(--mute);font-size:12px;margin-bottom:6px">最强三项</div>
+        <ul class="sw">${sw(E.strong)}</ul>
+        <div class="tag" style="color:var(--mute);font-size:12px;margin:14px 0 6px">最弱三项</div>
+        <ul class="sw">${sw(E.weak)}</ul>
+      </div>
+    </div>
+
+    </details>
+    <details><summary>评分明细 · 已重抽 ${changed.size} / 2</summary><div class="note">${E.countS} 个 S · ${E.countD} 个 D　位置基础 ${f(E.base)}<br>${[["身高与臂展",E.frame],["运球与持球速度",E.dribble],["扣篮、弹跳与力量",E.dunk],["极端短板",E.holes],["能力联动",E.links],["招牌能力",E.signature.bonus],[E.best.label+"组合",E.core],["位置特长 · "+E.rareName,E.rarity],["零 D 奖励（不含耐伤性）",E.depth]].map(([label,v])=>label+" "+(v>0?"+":"")+v.toFixed(2)).join("<br>")}</div>${report(E)}</details>    <details id="sandboxLab"><summary>属性试算</summary>
+    <p>试算不消耗重抽次数。</p>
+    <div class="labline"><select id="labSelect" aria-label="试算属性"></select><strong id="labNow"></strong></div>
+    <input type="range" id="labValue" min="25" max="99" aria-label="试算能力值">
+    <div class="labline"><button data-score="65">D 65</button><button data-score="84">B 84</button><button data-score="99">S 99</button><button id="labBack">还原</button></div>
+    <div id="labOut" aria-live="polite"></div></details>
+    <details><summary>生涯预测 · ${E.curve}</summary>
+    <div class="scen">${card("下限",E.floorScen)}${card("预期",E.expectScen,"mid")}${card("上限",E.ceilScen)}</div>
+    <p class="note">巅峰期 ${E.peak.join("–")} 岁 · ${E.tail}</p></details>
+    <div class="disclaimer">娱乐模拟 · 非官方评级</div>`;
+  evalEl.querySelectorAll("details").forEach(el=>el.open=false);evalEl.hidden = false;
+  attachLab(E);drawRadar(E.cat);$("photo").onclick=()=>offerCard(E,C,drawn,roundId);
+  document.getElementById("again").addEventListener("click", reset);
+  document.getElementById("shareBtn").addEventListener("click", async e => {
+    const lines = order.map(n => { const d = drawn[n]; return `${d.tier} ${n} ${valueText(n,d)} · ${d.player}`; });
+    const text = `NBA2K 属性转盘（巅峰版 V3）\n综合 ${f(E.ovr)} · ${roleOf(E.ovr)} · ${E.arch[1]}（${E.position}）\n` + `巅峰场均 ${C.best.pts} 分 / ${C.best.reb} 篮板 / ${C.best.ast} 助攻 · 冠军 × ${C.rings} · MVP × ${C.mvp} · FMVP × ${C.fmvp} · 模拟历史第 ${C.rank} 名 · ${E.goat?"GOAT 潜力":"优势路线"} ${E.route.label}\n${titles.join(" · ")}\n` + lines.join("\n");
+    try { await navigator.clipboard.writeText(text); e.target.textContent = "已复制"; }
+    catch(_){ const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta);
+      ta.select(); let ok=false;
+      try{ok=document.execCommand("copy")}catch{} finally{ta.remove()}
+      if(!ok){window.prompt("请手动复制本轮结果",text);return}
+      e.target.textContent = "已复制"; }
+    setTimeout(() => e.target.textContent = "复制战报", 1600);
+  });
+  const fin = document.createElement("div");
+  fin.className = "final";
+  fin.innerHTML = `<div class="big">综合 ${f(E.ovr)} · ${roleOf(E.ovr)}</div>
+    <div class="sub2">${E.arch[1]}<br>${E.position}</div>
+    `;
+  resultEl.querySelector(".final")?.remove();resultEl.appendChild(fin);
+}
+
+function drawRadar(cat,cv=document.getElementById("radar")){ if(!cv) return;
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, cx = W/2, cy = H/2 + 6, R = 205;
+  const axes = [["投射",cat.shoot],["组织",cat.create],["终结",cat.finish],["运动",cat.ath],
+                ["外防",cat.pD],["内防",cat.iD],["篮板",cat.reb],["身体",cat.body]];
+  const ptAt = (i, v) => { const a = -Math.PI/2 + i*Math.PI*2/axes.length;
+    const r = v>100 ? R+36 : R * Math.max(0, Math.min(1, (v-50)/50)); return [cx + r*Math.cos(a), cy + r*Math.sin(a)]; };
+  g.clearRect(0,0,W,H);
+  [60,70,80,90,100].forEach(v => { g.beginPath();
+    axes.forEach((_,i) => { const [x,y] = ptAt(i,v); i ? g.lineTo(x,y) : g.moveTo(x,y); });
+    g.closePath(); g.strokeStyle = "rgba(244,232,208,.16)"; g.lineWidth = 1.5; g.stroke(); });
+  g.beginPath();
+  axes.forEach(([,v],i) => { const [x,y] = ptAt(i,v); i ? g.lineTo(x,y) : g.moveTo(x,y); });
+  g.closePath(); g.fillStyle = "rgba(255,129,56,.42)"; g.fill();
+  g.strokeStyle = "#f2b84b"; g.lineWidth = 3; g.stroke();
+  g.font = `700 27px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
+  axes.forEach(([label,v],i) => { const [x,y] = ptAt(i,108);
+    g.fillStyle = "#a89a82"; g.fillText(label, x, y - 14);
+    g.fillStyle = "#f4e8d0"; g.fillText(String(Math.round(v)), x, y + 16); });
+}
+const $=id=>document.getElementById(id), changed=new Set();
+let ac,sound=true,bus,clickTimer;
+try{sound=localStorage.getItem("peak-audio")!=="off"}catch{}
+function soundLabel(){$("sound").textContent=sound?"♫ 音效开":"♪ 音效关";$("sound").setAttribute("aria-pressed",String(sound))}
+soundLabel();
+function unlock(){
+ if(!sound)return;
+ try{
+ if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();bus=ac.createGain();bus.gain.value=.5;bus.connect(ac.destination)}
+ if(ac.state==="suspended"||ac.state==="interrupted")ac.resume().catch(()=>{});
+ }catch{sound=false;soundLabel()}
+}
+document.addEventListener("click",unlock,true);
+$("sound").onclick=()=>{sound=!sound;unlock();if(bus)bus.gain.value=sound?.5:0;soundLabel();if(sound)tone(660,.12);try{localStorage.setItem("peak-audio",sound?"on":"off")}catch{}};
+function tone(f,d=.05,delay=0,wave="sine",v=.18,end=f){
+ if(!sound||!ac||!bus)return;
+ const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
+ o.type=wave;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.01)
+}
+function ticks(ms){
+ const step=360/data.length,start=performance.now();
+ let previous=null,last=-Infinity;
+ function sample(time){
+ if(!spinning||time-start>ms+50)return;
+ const m=new DOMMatrixReadOnly(getComputedStyle(canvas).transform);
+ const sector=Math.round(Math.atan2(m.b,m.a)*180/Math.PI/step);
+ if(previous!==null&&sector!==previous&&time-last>=32){
+ const p=Math.max(0,(time-start)/ms);
+ tone(1200-370*p,.043,0,"triangle",.19,270);tone(220,.04,0,"sine",.1,95);
+ last=time;
+ }
+ previous=sector;clickTimer=requestAnimationFrame(sample)
+ }
+ if(window.DOMMatrixReadOnly)sample(start)
+}
+function celebration(s){
+ (s?[392,494,587,784,988,1175]:[440,660]).forEach((n,i)=>tone(n,s?.44:.18,i*.068,"sine",.21));
+ if(s&&!reduceMotion&&resultEl.animate){
+ for(const el of [resultEl,$("wheel")])el.animate([{filter:"brightness(1)"},{filter:"brightness(1.65) drop-shadow(0 0 20px #ffae41)"},{filter:"brightness(1)"}],{duration:850});
+ }
+}
+const combos=[["外星人","身高","运球"],["无解射手","三分","运球"],["地表最强小个子","身高","切入扣篮"],["人形坦克","力量","无球速度"],["防守黑洞","盖帽","抢断"],["六边形战士"]];
+function badges(src){
+ const extra=data.every(d=>src[d.name])?evaluate(src).positionBadges:[];
+ return extra.concat(combos.filter(([label,a,b],i)=>a?src[a]?.tier===(i===2?"D":"S")&&src[b]?.tier==="S":data.every(x=>RANK[src[x.name]?.tier]>=2)).map(x=>x[0]))
+}
+function updateUI(){
+ resultEl.querySelector(".board")?.classList.toggle("rare",drawn[lastDrawn]?.tier==="S");
+ const count=order.filter(n=>drawn[n].tier==="S").length;
+ $("status").innerHTML=String(order.length).padStart(2,"0")+' <small>/ 24</small>';
+ $("sCount").textContent="★ S × "+count;
+ $("track").innerHTML=data.map((d,i)=>'<i class="'+(i<order.length?'on':'')+'"></i>').join("");
+ $("redo").disabled=spinning||order.length===changed.size;
+ $("redo").textContent=changed.size===2?"重抽已用完":"重抽 × "+(2-changed.size)+"";
+ if(changed.size>=2)$("redo").disabled=true;
+ $("allBtn").textContent=finished()?"看球员卡":"一键抽满";
+ $("badges").innerHTML=badges(drawn).map(x=>'<b>✦ '+x+'</b>').join("");
+}
+$("redo").onclick=()=>{
+ if(spinning||changed.size>=2)return;
+ const hint=finished()?evaluate().impact.filter(x=>x.v<0).flatMap(x=>x.keys):[];
+ $("choices").innerHTML=order.map((n,i)=>{const d=drawn[n];return '<button data-i="'+i+'" '+(changed.has(n)?'disabled':'')+'><span class="chip t-'+d.tier+'">'+d.tier+'</span><span>'+n+' · '+valueText(n,d)+'<small>'+d.player+(hint.includes(n)?' · 影响联动':'')+'</small></span><b>'+(changed.has(n)?'锁定':'重抽')+'</b></button>'}).join("");
+ $("redoBox").showModal();$("choices").scrollTop=0;
+};
+$("choices").onclick=e=>{
+ const btn=e.target.closest("button");if(!btn||btn.disabled||spinning)return;
+ const n=order[+btn.dataset.i],old=drawn[n];
+ if(!confirm("重抽「"+n+"」？新结果会直接替换 "+old.player+"，不能撤销或再次重抽这一项。"))return;
+ $("redoBox").close();reroll(n)
+};
+function reroll(n){
+ if(!drawn[n]||spinning||changed.has(n)||changed.size>=2)return;
+ const i=data.findIndex(x=>x.name===n),old=drawn[n],before=finished()?evaluate().ovr:null;
+ const effects=finished()?evaluate().impact:[];const d=pickDraw(i);changed.add(n);commitDraw(i,d);alignWheel(i);
+ tone(740,.15,0,"triangle",.2,180);
+ const now=drawn[n];
+ resultEl.innerHTML='<div class="board" style="--tc:'+TIER_COLOR[now.tier]+'"><div class="letter">'+now.tier+'</div><div class="attr">'+n+' · 已锁定</div><div class="range">'+valueText(n,now)+'</div><div class="player">'+now.player+'</div><div class="gloss">原 '+old.player+' · '+valueText(n,old)+(before!==null?'<br>综合 '+before.toFixed(1)+' → '+evaluate().ovr.toFixed(1):'')+'</div></div>';
+ renderHistory();drawWheel();syncButton();if(finished())showEval();celebration(now.tier==="S");
+ flashPick(old);
+ if(finished()){
+ const after=evaluate(),lifted=effects.filter(x=>x.v<0&&!after.impact.some(a=>a.name===x.name));
+ instant.insertAdjacentHTML("beforeend",'<small>综合 '+before.toFixed(1)+' → '+after.ovr.toFixed(1)+(lifted.length?" · 解除短板":"")+'</small>');
+ keepInView(instant)
+ }
+}
+function career(e,id){
+ let seed=id>>>0;
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const len=e.span[0]+Math.floor(rand()*(e.span[1]-e.span[0]+1));
+ let rings=0,mvp=0,fmvp=0,stars=0,rows=[],best;
+ const c=e.cat,clip=(x,l,h)=>Math.max(l,Math.min(h,x));
+ for(let k=0;k<len;k++){
+ const age=20+k,dist=Math.max(e.peak[0]-age,age-e.peak[1],0);
+ const games=Math.round(clip(78+(e.health-83)*.36-rand()**3*(109-e.health)*1.4-dist*.9,12,82));
+ const rate=e.ovr-dist*1.42+(rand()-.5)*4;
+ const min=clip((rate-64)*1.52+6+rand()*3,5,39);
+ const stat=(x,scale)=>+(Math.max(.4,x)*min/36*(.92+rand()*.16)*scale).toFixed(1);
+ const pts=stat(20+(c.shoot-80)*.32+(c.finish-80)*.24+(rate-80)*.55,1);
+ const reb=stat(6+(c.reb-76)*.23+(c.body-80)*.09,e.group==="big"?1.28:e.group==="wing"?1:.76);
+ const ast=stat(5+(c.create-79)*.26,e.group==="guard"?1.26:e.group==="big"?.72:1);
+ const u=rand(),v=rand(),w=rand(),z=rand();
+ const statScore=pts+reb*.7+ast*.9;const star=games>=48&&(rate>=83||statScore>=38)&&u<clip(.32+(rate-83)*.14+Math.max(0,statScore-38)*.05,0,.95),mv=star&&games>=65&&rate>=88&&v<(rate-87)*.058;
+ const win=rate>=70&&w<clip(.02+(rate-78)*.009+(e.clutch-78)*.0015,.01,.27),fm=win&&games>=42&&rate>=83&&z<clip(.26+(rate-83)*.07,0,.91);
+ rings+=win;mvp+=mv;fmvp+=fm;stars+=star;
+ const row={age,games,pts,reb,ast,rate,tag:[star&&"全明星",mv&&"MVP",win&&"冠军",fm&&"FMVP"].filter(Boolean).join(" · ")};
+ rows.push(row);if(!best||rate>best.rate)best=row
+ }
+ const legacy=mvp*3+fmvp*2+rings+stars*.45+rows.filter(x=>x.rate>=90&&x.games>=60).length*.35;
+ const rank=legacy>=29&&mvp>=2&&fmvp>=1?1:Math.max(2,Math.round(1200*Math.exp(-(e.ovr-80)*.24)/(1+mvp*1.4+fmvp*.85+rings*.24+stars*.1)));
+ return {health:e.health,goat:e.goat,route:e.route.label,best,rows,rings,mvp,fmvp,stars,rank,len}
+}
+function seasonHTML(c){
+ const b=c.best;
+ return '<div class="seasonTitle"><span>巅峰场均 · '+b.age+' 岁</span><span>'+c.len+' 赛季</span></div><div class="stats">'+[[b.pts,"得分"],[b.reb,"篮板"],[b.ast,"助攻"]].map(([v,k])=>'<div><strong>'+v.toFixed(1)+'</strong>'+k+'</div>').join("")+'</div><div class="honors">'+[[c.rings,"总冠军"],[c.mvp,"MVP"],[c.fmvp,"FMVP"],[c.stars,"全明星"]].map(([v,k])=>'<span>'+k+' <b>'+v+'</b></span>').join("")+'</div><details><summary>逐季数据</summary><table><thead><tr><th>年龄</th><th>出场</th><th>得分</th><th>篮板</th><th>助攻</th><th>荣誉</th></tr></thead><tbody>'+c.rows.map(x=>'<tr class="'+(b===x?'best':'')+'"><td>'+x.age+'</td><td>'+x.games+'</td><td>'+x.pts.toFixed(1)+'</td><td>'+x.reb.toFixed(1)+'</td><td>'+x.ast.toFixed(1)+'</td><td>'+(x.tag||'—')+'</td></tr>').join("")+'</tbody></table></details>'
+}
+function makeCard(e,c,src,id){
+ const cv=document.createElement("canvas");cv.width=1080;cv.height=1440;
+ const g=cv.getContext("2d"),ink="#0a352d",paper="#fff1d2",orange="#fa652a",gold="#ffbf5d",green="#bcdac2";
+ function rect(x,y,w,h,fill){g.fillStyle=fill;g.fillRect(x,y,w,h)}
+ function write(t,x,y,size,color=ink,w=924,ital=false){
+ g.font=(ital?"italic 900 ":"bold ")+size+"px "+FONT;g.fillStyle=color;g.fillText(t,x,y,w)}
+ function ball(x,y,r){
+ g.save();g.translate(x,y);g.rotate(-.5);g.scale(r/300,r/300);
+ g.fillStyle=orange;g.strokeStyle=ink;g.lineWidth=15;
+ g.beginPath();g.arc(0,0,300,0,2*Math.PI);g.fill();g.stroke();g.clip();
+ for(const s of [-1,1]){g.beginPath();g.arc(345*s,0,215,0,2*Math.PI);g.stroke()}
+ g.beginPath();g.moveTo(0,-310);g.lineTo(0,310);g.moveTo(-310,0);g.lineTo(310,0);g.stroke();g.restore()
+ }
+ rect(0,0,1080,1440,ink);rect(15,15,1050,1410,paper);rect(33,33,1014,1374,ink);rect(38,38,1004,1364,paper);
+ g.drawImage($("seal"),66,59,88,88);write("巅峰转盘",170,125,53,ink,330,true);write("制作:Radel",793,117,33,ink,210,false);
+ rect(38,170,1004,476,ink);
+ g.save();g.beginPath();g.rect(42,174,996,468);g.clip();
+ g.rotate(-.18);[green,gold,orange].forEach((color,i)=>rect(508,392+i*56,500,40,color));g.restore();
+ ball(818,367,185);
+ write("OVR    /    "+roleOf(e.ovr),82,244,35,gold,496);
+ write(e.ovr.toFixed(1),68,439,205,paper,506,true);
+ write(e.arch[1],79,541,68,paper,882,true);
+ write(e.position+"   ·   "+(e.goat?"GOAT 潜力":e.route.label),84,603,34,green,916);
+ rect(38,646,1004,65,gold);
+ write(badges(src).join("   /   ")||"S 级属性 × "+Object.values(src).filter(x=>x.tier==="S").length+"     /     "+e.best.label,82,691,31,ink,914);
+ write("巅峰赛季    /    "+c.best.age+" 岁",80,777,35,ink);
+ write("模拟历史第 "+c.rank+" 名",703,777,34,ink,305);
+ [c.best.pts,c.best.reb,c.best.ast].forEach((v,i)=>{const x=73+i*317;write(v.toFixed(1),x,881,86,ink,183,true);write(["得分","篮板","助攻"][i],x+199,877,32);if(i)rect(x-23,808,2,82,ink)});
+ rect(75,918,930,74,ink);write("冠军 × "+c.rings+"      MVP × "+c.mvp+"      FMVP × "+c.fmvp+"      全明星 × "+c.stars,101,968,33,paper,877);
+ write("招牌能力    /    TOP 3",78,1057,34,ink);write(c.len+" 个赛季",836,1057,32,ink,168);
+ e.strong.forEach(([k,v],i)=>{const y=1129+i*72;rect(78,y-49,920,2,"#a3ac92");write(k,80,y,35,ink,231);write(src[k].player,332,y,33,ink,550);write(v,914,y,46,ink,88,true)});
+ rect(39,1312,1002,88,green);write("NO. "+String(id).slice(-6)+"     /     V3.2",80,1370,30,ink,451,true);
+ write("娱乐模拟数据 · 非官方评级",605,1368,28,ink,394);
+ let seed=id>>>0;
+ for(let i=0;i<52000;i++){
+ seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+ const x=seed%1080,y=(seed>>>14)%1440;
+ rect(x,y,2,2,(seed&64)?"#fff8d410":"#03231910")
+ }
+ return cv.toDataURL("image/png")
+}
+function offerCard(e,c,src,id){
+ const url=makeCard(e,c,src,id);$("poster").src=url;$("savePic").href=url;$("savePic").download="巅峰球员-"+id+".png";$("photoBox").showModal()
+}
+
+renderLegend(); renderHistory(); drawWheel(); syncButton(); renderBoard();
+spinBtn.addEventListener("click", spin);
+document.getElementById("allBtn").addEventListener("click", ()=>finished()?$("photo").click():drawAll());
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if(!finished() && (order.length || spinning) && !confirm("放弃本轮抽取并重新开始？")) return;
+  reset();
+});
+document.getElementById("fastBtn").addEventListener("click", e => {
+  fastMode = !fastMode;
+  e.target.textContent = "快抽：" + (fastMode ? "开" : "关");
+  e.target.setAttribute("aria-pressed", String(fastMode));
+});
+</script>
+</body>
+</html>
