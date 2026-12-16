@@ -1513,8 +1513,8 @@ function offerCard(e,c,src,id){
  const url=makeCard(e,c,src,id);$("poster").src=url;$("savePic").href=url;$("savePic").download="巅峰球员-"+id+".png";$("photoBox").showModal()
 }
 
-renderLegend(); renderHistory(); drawWheel(); syncButton(); renderBoard();
 spinBtn.addEventListener("click", spin);
+[renderLegend,renderHistory,drawWheel,syncButton,renderBoard].forEach(f=>{try{f()}catch(e){console.error(e)}});
 document.getElementById("allBtn").addEventListener("click", ()=>finished()?$("photo").click():drawAll());
 document.getElementById("resetBtn").addEventListener("click", () => {
   if(!finished() && (order.length || spinning) && !confirm("放弃本轮抽取并重新开始？")) return;
