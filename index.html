@@ -1397,9 +1397,12 @@ function celebration(s){
  }
 }
 const combos=[["外星人","身高","运球"],["无解射手","三分","运球"],["地表最强小个子","身高","切入扣篮"],["人形坦克","力量","无球速度"],["防守黑洞","盖帽","抢断"],["六边形战士"]];
+
+const EGGS=[["穆吉·博格斯","全场最矮 · 1米60"],["斯伯特·韦伯","土豆扣篮王"],["塔科·法尔","全场最高 · 2米29"],["马努特·波尔","竹竿本竿"],["德怀恩·韦德","腮帮子最大"],["詹姆斯·哈登","胡子最长"],["丹尼斯·罗德曼","发色最野"],["姚明","中国长城"],["本·华莱士","爆炸头本头"],["阿伦·艾弗森","地垄沟鼻祖"],["文斯·卡特","半人半神"],["沙奎尔·奥尼尔","篮筐杀手"],["斯蒂芬·库里","三分线外一步"],["尼古拉·约基奇","可乐男孩"],["扬尼斯·阿德托昆博","希腊怪物"],["勒布朗·詹姆斯","天选之子"],["迈克尔·乔丹","篮球之神本尊"],["科比·布莱恩特","凌晨四点"],["蒂姆·邓肯","石佛"],["德克·诺维茨基","金鸡独立"],["贾马尔·克劳福德","街球王"],["尼克·杨","单打王"],["兰斯·史蒂芬森","吹耳大师"],["德雷蒙德·格林","追梦拳王"]];
+function eggs(src){const have=new Set(Object.values(src).map(d=>d.player));return EGGS.filter(([n])=>have.has(n)).map(([,t])=>t)}
 function badges(src){
  const extra=data.every(d=>src[d.name])?evaluate(src).positionBadges:[];
- return extra.concat(combos.filter(([label,a,b],i)=>a?(src[a]&&src[a].tier)===(i===2?"D":"S")&&(src[b]&&src[b].tier)==="S":data.every(x=>RANK[src[x.name]&&src[x.name].tier]>=2)).map(x=>x[0]))
+ return extra.concat(eggs(src)).concat(combos.filter(([label,a,b],i)=>a?(src[a]&&src[a].tier)===(i===2?"D":"S")&&(src[b]&&src[b].tier)==="S":data.every(x=>RANK[src[x.name]&&src[x.name].tier]>=2)).map(x=>x[0]))
 }
 function updateUI(){
  (function(){const el=resultEl.querySelector(".board");if(el)el.classList.toggle("rare",!!drawn[lastDrawn]&&drawn[lastDrawn].tier==="S")})();
