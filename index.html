@@ -1400,9 +1400,27 @@ const combos=[["外星人","身高","运球"],["无解射手","三分","运球"]
 
 const EGGS=[["穆吉·博格斯","全场最矮 · 1米60"],["斯伯特·韦伯","土豆扣篮王"],["塔科·法尔","全场最高 · 2米29"],["马努特·波尔","竹竿本竿"],["德怀恩·韦德","腮帮子最大"],["詹姆斯·哈登","胡子最长"],["丹尼斯·罗德曼","发色最野"],["姚明","中国长城"],["本·华莱士","爆炸头本头"],["阿伦·艾弗森","地垄沟鼻祖"],["文斯·卡特","半人半神"],["沙奎尔·奥尼尔","篮筐杀手"],["斯蒂芬·库里","三分线外一步"],["尼古拉·约基奇","可乐男孩"],["扬尼斯·阿德托昆博","希腊怪物"],["勒布朗·詹姆斯","天选之子"],["迈克尔·乔丹","篮球之神本尊"],["科比·布莱恩特","凌晨四点"],["蒂姆·邓肯","石佛"],["德克·诺维茨基","金鸡独立"],["贾马尔·克劳福德","街球王"],["尼克·杨","单打王"],["兰斯·史蒂芬森","吹耳大师"],["德雷蒙德·格林","追梦拳王"]];
 function eggs(src){const have=new Set(Object.values(src).map(d=>d.player));return EGGS.filter(([n])=>have.has(n)).map(([,t])=>t)}
+
+function hardEggs(src){
+ const have=new Set(Object.values(src).map(d=>d.player));
+ const tiers=Object.values(src).map(d=>d.tier);
+ const s=tiers.filter(t=>t==="S").length,d=tiers.filter(t=>t==="D").length;
+ const out=[];
+ if(s>=5)out.push("五星上将 · 5个S");
+ if(s>=7)out.push("满天星 · 7个S");
+ if(Object.keys(src).length>=24&&d===0)out.push("无短板 · 零D");
+ if(have.has("迈克尔·乔丹")&&have.has("科比·布莱恩特"))out.push("乔科同框");
+ if(have.has("斯蒂芬·库里")&&have.has("克莱·汤普森"))out.push("水花兄弟");
+ if(have.has("勒布朗·詹姆斯")&&have.has("德怀恩·韦德"))out.push("詹韦连线");
+ if(have.has("姚明")&&have.has("沙奎尔·奥尼尔"))out.push("姚鲨对决");
+ if(have.has("穆吉·博格斯")&&have.has("塔科·法尔"))out.push("最萌身高差");
+ if(have.has("詹姆斯·哈登")&&have.has("德怀恩·韦德"))out.push("胡子配腮帮");
+ if(have.has("勒布朗·詹姆斯")&&have.has("德怀恩·韦德")&&have.has("克里斯·保罗")&&have.has("卡梅隆·安东尼"))out.push("香蕉船兄弟 · 四人集齐");
+ return out;
+}
 function badges(src){
  const extra=data.every(d=>src[d.name])?evaluate(src).positionBadges:[];
- return extra.concat(eggs(src)).concat(combos.filter(([label,a,b],i)=>a?(src[a]&&src[a].tier)===(i===2?"D":"S")&&(src[b]&&src[b].tier)==="S":data.every(x=>RANK[src[x.name]&&src[x.name].tier]>=2)).map(x=>x[0]))
+ return extra.concat(hardEggs(src)).concat(eggs(src)).concat(combos.filter(([label,a,b],i)=>a?(src[a]&&src[a].tier)===(i===2?"D":"S")&&(src[b]&&src[b].tier)==="S":data.every(x=>RANK[src[x.name]&&src[x.name].tier]>=2)).map(x=>x[0]))
 }
 function updateUI(){
  (function(){const el=resultEl.querySelector(".board");if(el)el.classList.toggle("rare",!!drawn[lastDrawn]&&drawn[lastDrawn].tier==="S")})();
