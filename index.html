@@ -404,7 +404,7 @@ html:has(#eval:not([hidden])) .main .result,html:has(#eval:not([hidden])) #badge
 
 <dialog id="redoBox"><div class="dlghead"><b>选择要重抽的属性</b><button class="ghost" onclick="this.closest('dialog').close()">取消</button></div><p class="note">新结果可能更低。重抽后该项锁定，本轮排名同步更新。</p><div id="choices"></div></dialog>
 <dialog id="photoBox"><div class="dlghead"><b>巅峰球员卡</b><button class="ghost" onclick="this.closest('dialog').close()">关闭</button></div><img id="poster" alt="巅峰生涯分享卡"><a id="savePic">保存 PNG · 1080 × 1440</a><div class="note">手机也可以长按图片保存。</div></dialog>
-<script src="portraits.js" async onload="try{Object.assign(PORTRAITS,window.PORTRAITS)}catch(e){}"></script>
+<script src="portraits.js?v=37" async onload="try{Object.assign(PORTRAITS,window.PORTRAITS);if(window.__refreshPortraits)window.__refreshPortraits()}catch(e){}"></script>
 <script>
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif';
 
@@ -1515,6 +1515,7 @@ function offerCard(e,c,src,id){
 }
 
 spinBtn.addEventListener("click", spin);
+window.__refreshPortraits=function(){try{if(lastDrawn)flashPick();renderBoard();renderHistory()}catch(e){}};
 [renderLegend,renderHistory,drawWheel,syncButton,renderBoard].forEach(f=>{try{f()}catch(e){console.error(e)}});
 document.getElementById("allBtn").addEventListener("click", ()=>finished()?$("photo").click():drawAll());
 document.getElementById("resetBtn").addEventListener("click", () => {
