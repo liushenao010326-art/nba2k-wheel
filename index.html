@@ -341,7 +341,7 @@ html:has(#eval:not([hidden])) .main .result,html:has(#eval:not([hidden])) #badge
 @media(max-width:960px){body:has(#eval:not([hidden])){display:flex;flex-direction:column}body:has(#eval:not([hidden])) .wrap{display:contents}body:has(#eval:not([hidden])) .side{order:3;margin:16px auto 0}body:has(#eval:not([hidden])) .main{margin:auto}#eval,.board-panel{width:100%;box-sizing:border-box}.board-panel{order:4}}
 @media(max-width:560px){.mast{gap:8px}#seal{width:43px;height:43px}.mast h1{font-size:21px}.mast small{font-size:9px;letter-spacing:.26em}.maker{font-size:12px;margin-left:2px;padding-left:10px}.hero{padding:12px;gap:12px}.hero strong{font-size:41px}.hero div{padding-left:12px}.hero b{font-size:18px}.hero small{font-size:12px}.brief{font-size:13px}.stats strong{font-size:29px}.pro{padding:10px 12px 0}.honors{font-size:12px}.brief i{margin-right:4px}}
 @media(max-width:360px){.mast{gap:5px;padding:0 2px}#seal{width:37px;height:37px}.mast h1{font-size:18px}.mast small{font-size:8px}.maker{font-size:11px;padding-left:6px}.hero strong{font-size:36px}.hero b{font-size:16px}.hero small{font-size:11px}.brief,.honors{font-size:11px}.honors b{font-size:13px}.eval .actions button,.eval #photo{font-size:13px}}
-</style>
+.eggflash{background:linear-gradient(90deg,#ffbf5d,#fa652a);color:#fff;font-weight:900;text-align:center;padding:6px;border-radius:8px;margin-bottom:6px;animation:eggpop .5s}@keyframes eggpop{0%{transform:scale(.8)}60%{transform:scale(1.06)}100%{transform:scale(1)}}.medals span{cursor:pointer}</style>
 </head>
 <body>
 
@@ -668,7 +668,7 @@ function flashPick(previous=null){
  const h=drawn[lastDrawn];
  instant.style.setProperty("--accent",TIER_COLOR[h.tier]);
  instant.classList.toggle("gold",h.tier==="S");
- instant.innerHTML='<span class="pickwrap">'+pixelAvatar(h.player,h.tier)+'<span class="picktext"><span class="pickrow"><span class="chip">'+grade(lastDrawn,h)+'</span>'+lastDrawn+' · '+valueText(lastDrawn,h)+'</span><strong>'+h.player+'</strong></span></span>'+
+ const __eggs=eggs(drawn).concat(hardEggs(drawn));instant.classList.toggle("egghit",__eggs.length>0);instant.innerHTML=(__eggs.length?'<div class="eggflash">✦ 彩蛋 · '+__eggs.join(" · ")+'</div>':'')+'<span class="pickwrap">'+pixelAvatar(h.player,h.tier)+'<span class="picktext"><span class="pickrow"><span class="chip">'+grade(lastDrawn,h)+'</span>'+lastDrawn+' · '+valueText(lastDrawn,h)+'</span><strong>'+h.player+'</strong></span></span>'+
  (previous?'<small>原 '+previous.tier+' 档 · '+valueText(lastDrawn,previous)+' → 已锁定</small>':'')+
  (finished()?'<small class="total">综合 '+evaluate().ovr.toFixed(1)+' · '+roleOf(evaluate().ovr)+'</small>':'');
  if(finished()){
@@ -1282,7 +1282,7 @@ function showEval(){
     <div class="cap"><b>巅峰档案</b><span>模拟历史 #${C.rank} · ${C.tier}</span></div>
     <div class="hero"><strong>${f(E.ovr)}</strong><div><b>${E.arch[1]}</b><small>${roleOf(E.ovr)} · ${E.position.split(" (")[0]}</small></div></div>
     <div class="brief"><span><i>强项</i>${E.strong[0][0]} ${E.strong[0][1]}</span><span><i>短板</i>${E.weak[0][0]} ${E.weak[0][1]}</span></div>
-    ${E.goat||titles.length?'<div class="medals">'+[E.goat?'GOAT 潜力':'',...titles].filter(Boolean).join(' · ')+'</div>':''}
+    ${E.goat||titles.length?'<div class="medals">'+[E.goat?'GOAT 潜力':'',...titles].filter(Boolean).map(x=>'<span onclick="alert(eggTip(\\''+x+'\\'))">✦ '+x+'</span>').join(' ')+'</div>':''}
     <div class="pro">${seasonHTML(C)}</div>
     <div class="actions"><button id="photo">球员卡</button><button class="ghost" id="shareBtn">复制战报</button><button class="ghost" id="again">再来一轮</button></div>
     <details class="expand"><summary>球探报告</summary>
@@ -1311,7 +1311,7 @@ function showEval(){
     <details><summary>生涯预测 · ${E.curve}</summary>
     <div class="scen">${card("下限",E.floorScen)}${card("预期",E.expectScen,"mid")}${card("上限",E.ceilScen)}</div>
     <p class="note">巅峰期 ${E.peak.join("–")} 岁 · ${E.tail}</p></details>
-    <div class="disclaimer">娱乐模拟 · 非官方评级</div>`;
+    `;
   evalEl.querySelectorAll("details").forEach(el=>el.open=false);evalEl.hidden = false;
   attachLab(E);drawRadar(E.cat);$("photo").onclick=()=>offerCard(E,C,drawn,roundId);
   document.getElementById("again").addEventListener("click", reset);
@@ -1565,7 +1565,7 @@ function makeCard(e,c,src,id){
  write("招牌能力    /    TOP 3",78,1057,34,ink);write(c.len+" 个赛季",836,1057,32,ink,168);
  e.strong.forEach(([k,v],i)=>{const y=1129+i*72;rect(78,y-49,920,2,"#a3ac92");write(k,80,y,35,ink,231);write(src[k].player,332,y,33,ink,550);write(v,914,y,46,ink,88,true)});
  rect(39,1312,1002,88,green);write("NO. "+String(id).slice(-6)+"     /     V3.2",80,1370,30,ink,451,true);
- write("娱乐模拟数据 · 非官方评级",605,1368,28,ink,394);
+ 
  let seed=id>>>0;
  for(let i=0;i<52000;i++){
  seed=(Math.imul(1664525,seed)+1013904223)>>>0;
