@@ -1660,7 +1660,7 @@ function panel(E){
  '<div class="chTop"><b>'+(due?'合同到期':'休赛期 · 可申请交易')+'</b><span>'+seasonName(y)+'</span></div>'+
  '<div class="paths">'+["留队","争冠","重建"].map((key,i)=>{
  const t=db[marketNow[key]];
- return '<button class="ghost" data-move="'+key+'">'+key+' · '+t[0]+'<small>'+t[2][0][0]+' ｜ '+["维持角色","球权减少，争冠机会提升","球权增加，战绩承压"][i]+'</small></button>'
+ return '<button class="ghost" data-move="'+key+'">'+key+' · '+t[0]+'<small>'+zh(t[2][0][0])+' ｜ '+["维持角色","球权减少，争冠机会提升","球权增加，战绩承压"][i]+'</small></button>'
  }).join("")+'</div><div class="paths"><button id="step">自动下一季</button><button class="ghost" id="auto">跳至退役</button></div>'+
  (progress>1?'<details><summary>回顾前 '+(progress-1)+' 季</summary>'+c.rows.slice(0,progress-1).map(seasonStory).join("")+'</details>':'');
  box.querySelectorAll("[data-move]").forEach(btn=>btn.onclick=()=>advance(E,false,btn.dataset.move));
