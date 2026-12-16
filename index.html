@@ -237,7 +237,7 @@ table{width:100%;font-size:13px;text-align:center;table-layout:fixed;border-coll
  border:2px solid var(--accent);border-radius:15px;background:linear-gradient(145deg,#223754,#09152c 80%);
  box-shadow:0 8px 26px #0009,0 0 0 4px #0e192da8;letter-spacing:0;color:#fff2dd;line-height:1.25;cursor:pointer}
 #instant[hidden]{display:none}
-#instant .pickrow{display:flex;align-items:center;justify-content:center;gap:7px;font-size:clamp(14px,3.8vw,17px)}
+#instant .pickwrap{display:flex;align-items:center;gap:12px;text-align:left}#instant .avatar{width:84px;height:84px}#instant .picktext{display:block}#instant .pickrow{justify-content:flex-start;display:flex;align-items:center;justify-content:center;gap:7px;font-size:clamp(14px,3.8vw,17px)}
 #instant .chip{min-width:30px;width:auto;padding:0 4px;background:var(--accent);font-size:18px}
 #instant strong{display:block;font-size:clamp(17px,4.8vw,23px);color:#ffce78;margin-top:7px;overflow-wrap:anywhere}
 #instant small{display:block;font-size:13px;margin-top:7px;color:#d9e1ef}
@@ -666,7 +666,7 @@ function flashPick(previous=null){
  const h=drawn[lastDrawn];
  instant.style.setProperty("--accent",TIER_COLOR[h.tier]);
  instant.classList.toggle("gold",h.tier==="S");
- instant.innerHTML='<span class="pickrow"><span class="chip">'+grade(lastDrawn,h)+'</span>'+lastDrawn+' · '+valueText(lastDrawn,h)+'</span><strong>'+h.player+'</strong>'+
+ instant.innerHTML='<span class="pickwrap">'+pixelAvatar(h.player,h.tier)+'<span class="picktext"><span class="pickrow"><span class="chip">'+grade(lastDrawn,h)+'</span>'+lastDrawn+' · '+valueText(lastDrawn,h)+'</span><strong>'+h.player+'</strong></span></span>'+
  (previous?'<small>原 '+previous.tier+' 档 · '+valueText(lastDrawn,previous)+' → 已锁定</small>':'')+
  (finished()?'<small class="total">综合 '+evaluate().ovr.toFixed(1)+' · '+roleOf(evaluate().ovr)+'</small>':'');
  if(finished()){
