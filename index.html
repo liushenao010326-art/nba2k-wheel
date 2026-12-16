@@ -531,7 +531,7 @@ function saveRecords(list){
   memRecords = list;
   try{ localStorage.setItem(REC_KEY, JSON.stringify(list)); memRecords=null; }catch(e){document.querySelector(".board-head h2").textContent="排行榜 · 仅本页有效";}
 }
-let contracts={year:2026,moves:[]};
+let contracts={year:1990+Math.floor(Math.random()*31),moves:[]};
 let roundId = Date.now();
 function fmtDate(ts){
   const d = new Date(ts), p = n => ("0"+n).slice(-2);
@@ -1627,7 +1627,7 @@ function intro(){
  if(title!==group){options+=(group?"</optgroup>":"")+'<optgroup label="'+title+'">';group=title}
  options+='<option value="'+y+'"'+(contracts.year===y?' selected':'')+'>'+seasonName(y)+'</option>'
  }
- return '<div class="chTop"><b>随机生涯</b><select id="era" aria-label="选秀赛季">'+options+'</optgroup></select></div><div id="eraInfo"></div><div class="paths"><button id="step">逐季开始</button><button class="ghost" id="auto">一键模拟至退役</button></div><details><summary>年代与名单说明</summary>球队与核心池来自 Sumitro Datta 整理的 NBA/ABA/BAA Stats（2026 年 12 月快照）。每队按产量、时间与首发场次取五人，每季展示一至两位搭档。2026–27 为阶段数据，之后沿用该季球队与核心池推演。战绩统一按 82 场模拟，选秀、人员变动和荣誉为虚构结果。每四季可续约，其余休赛期可申请交易。重抽属性会重启生涯。</details>'
+ return '<div class="chTop"><b>随机生涯 · 先选选秀赛季</b><select id="era" aria-label="选秀赛季">'+options+'</optgroup></select></div><div id="eraInfo"></div><div class="paths"><button id="step">逐季开始</button><button class="ghost" id="auto">一键模拟至退役</button></div><details><summary>年代与名单说明</summary>球队与核心池来自 Sumitro Datta 整理的 NBA/ABA/BAA Stats（2026 年 12 月快照）。每队按产量、时间与首发场次取五人，每季展示一至两位搭档。2026–27 为阶段数据，之后沿用该季球队与核心池推演。战绩统一按 82 场模拟，选秀、人员变动和荣誉为虚构结果。每四季可续约，其余休赛期可申请交易。重抽属性会重启生涯。</details>'
 }
 function panel(E){
  const box=$("journey");
