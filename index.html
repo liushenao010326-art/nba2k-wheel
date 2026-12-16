@@ -1433,7 +1433,7 @@ function reroll(n){
  const now=drawn[n];
  resultEl.innerHTML='<div class="board" style="--tc:'+TIER_COLOR[now.tier]+'"><div class="letter">'+now.tier+'</div><div class="attr">'+n+' · 已锁定</div><div class="range">'+valueText(n,now)+'</div>'+playerRow(now.player,'原 '+old.player+' · '+valueText(n,old)+(before!==null?'<br>综合 '+before.toFixed(1)+' → '+evaluate().ovr.toFixed(1):''),now.tier)+'</div>';
  renderHistory();drawWheel();syncButton();if(finished())showEval();celebration(now.tier==="S");
- flashPick(old);
+ lastDrawn=n;flashPick(old);
  if(finished()){
  const after=evaluate(),lifted=effects.filter(x=>x.v<0&&!after.impact.some(a=>a.name===x.name));
  instant.insertAdjacentHTML("beforeend",'<small>综合 '+before.toFixed(1)+' → '+after.ovr.toFixed(1)+(lifted.length?" · 解除短板":"")+'</small>');
@@ -1536,7 +1536,7 @@ function makeCard(e,c,src,id){
  return cv.toDataURL("image/png")
 }
 function offerCard(e,c,src,id){
- const url=makeCard(e,c,src,id);$("poster").src=url;$("savePic").href=url;$("savePic").download="巅峰球员-"+id+".png";$("photoBox").showModal()
+ const url=makeCard(e,c,src,id);$("poster").src=url;$("savePic").href=url;$("savePic").download="巅峰球员-"+id+".png";try{$("photoBox").showModal()}catch(e){$("photoBox").setAttribute("open","");$("photoBox").style.cssText="position:fixed;inset:5% 3%;z-index:99;overflow:auto"}
 }
 
 spinBtn.addEventListener("click", spin);
