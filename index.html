@@ -636,8 +636,8 @@ const finished = () => remaining().length === 0;
 function syncButton(){
   updateUI();
   const left = remaining().length;
-  spinBtn.textContent = left === 0 ? "查看巅峰档案 ↓" : (spinning?"转动中…":!window.__portraitsReady?"肖像加载中…":order.length?"继续抽取":"开始抽取");
-  spinBtn.disabled=!window.__portraitsReady&&left>0;
+  spinBtn.textContent = left === 0 ? "查看巅峰档案 ↓" : (spinning?"转动中…":order.length?"继续抽取":"开始抽取");
+  spinBtn.disabled=false;
   document.getElementById("count").textContent = `${order.length} / ${data.length}`;
 }
 
