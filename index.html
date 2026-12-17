@@ -763,9 +763,9 @@ const portraits=Object.create(null);
 window.PORTRAITS=portraits;
 function playerPortrait(name){
  const key=canonicalPlayer(name);
- if(!portraits[key])return "";
+
  const safe=key.replace(/&/g,"&amp;").replace(/"/g,"&quot;");
- return '<img class="avatar" decoding="async" width="256" height="256" data-player="'+safe+'" alt="'+safe+'肖像" src="'+portraits[key]+'">'
+ return '<img class="avatar" decoding="sync" loading="eager" width="256" height="256" data-player="'+safe+'" alt="'+safe+'肖像" '+(portraits[key]?'src="'+portraits[key]+'"':'hidden data-await-portrait')+'>'
 }
 function playerRow(name,gloss,tier){
   return `<div class="pwrap">${playerPortrait(name)}<div><div class="player">${name}</div><div class="gloss">${gloss}</div></div></div>`;
@@ -1777,8 +1777,15 @@ function offerCard(e,c,src,id){
 
 function portraitsReady(){
  $("faces").disabled=false;
- const row=resultEl.querySelector(".pwrap");
- if(row&&!row.querySelector("img")&&drawn[lastDrawn])row.insertAdjacentHTML("afterbegin",playerPortrait(drawn[lastDrawn].player));
+ // 按每张卡自己的球员键补图，避免连续抽取时串图。
+ document.querySelectorAll("img[data-await-portrait]").forEach(img=>{
+   const src=portraits[img.dataset.player];
+   if(!src)return;
+   img.src=src;
+   img.removeAttribute("data-await-portrait");
+   img.hidden=false;
+ });
+
 }
 $("faces").disabled=true;
 spinBtn.addEventListener("click",spin);
