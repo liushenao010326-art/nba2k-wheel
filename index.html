@@ -1000,7 +1000,7 @@ function reveal(index){
   flashPick();celebration(tier==="S");
 }
 let __busy=0;function drawAll(){
-  if(spinning||Date.now()-__busy<600) return;__busy=Date.now();
+  if(spinning) return;
   if(finished()){ evalEl.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block:"start"}); return; }
   let last = null;
   while(!finished()){
