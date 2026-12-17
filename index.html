@@ -2152,9 +2152,10 @@ window.__refreshPortraits();
 if(/^https?:$/.test(location.protocol)&&!window.PORTRAITS){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
  const pack=document.createElement('script');pack.async=true;
- const done=()=>{clearTimeout(timeout);pack.onerror=pack.onload=null;pack.remove()};
- const timeout=setTimeout(done,4500);
- pack.onload=()=>{done();window.__refreshPortraits()};pack.onerror=done;
+ let tries=0;
+ const poll=setInterval(()=>{tries++;if(window.PORTRAITS){clearInterval(poll);window.__refreshPortraits()}else if(tries>120)clearInterval(poll)},500);
+ pack.onload=()=>{clearInterval(poll);window.__refreshPortraits()};
+ pack.onerror=()=>{};
  pack.src='portraits.js';document.head.appendChild(pack)
  }))
 }
