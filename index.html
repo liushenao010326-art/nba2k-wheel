@@ -2049,6 +2049,35 @@ details.story>summary{display:flex;align-items:center;justify-content:space-betw
  .detail .d-role{font-size:16px}
 }
 @media(max-width:359px){#dynBox .stats{grid-template-columns:1fr}}
+#dynBox.draft{max-width:680px;text-align:center;background:radial-gradient(ellipse at 24% 30%,#17426a,transparent 62%),linear-gradient(145deg,#102947,#061427);border:1px solid #c7a362;box-shadow:0 22px 90px #000b,inset 0 1px #ffedbb55;letter-spacing:0;font-family:var(--font)}
+.draft .ticket{font:800 11px/1.6 Arial;letter-spacing:3px;color:#ffd78e}
+#dynBox.draft h3{margin:3px 0 18px;font-size:23px}
+.draftGrid{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:18px}
+.dial{position:relative;width:100%;max-width:310px;margin:auto;filter:drop-shadow(0 8px 8px #0006)}
+#guestWheel{display:block;width:100%;height:auto;transform-origin:center}
+.dial .needle{position:absolute;top:-5%;left:44%;width:12%;filter:drop-shadow(0 3px 3px #0009)}
+.draftList{display:grid;gap:5px}
+.draftList div{display:flex;align-items:center;gap:8px;padding:8px;background:#08193199;border:1px solid #91caff29;border-radius:9px;font-size:14px}
+.draftList b{width:32px;font:800 12px/23px Arial;border-radius:5px}
+.draftList strong{margin-left:auto;color:#ffd791}
+.draftList .chosen,#guestMsg.signed{background:#45341f;border-color:#ffd788;color:#ffdf96}
+#guestMsg{white-space:pre-line;margin:14px 0 10px;border:1px solid #81bfff33;border-radius:10px;padding:8px 2px;background:#0c203b;color:#d1e6fe;font:600 14px/1.6 var(--font)}
+.draftBtns{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}
+#dynMask #dynBox.draft button{margin:0;padding:12px 2px;font:800 16px/1.4 var(--font);letter-spacing:0;border:1px solid #6684a5;border-radius:10px;background:#173351!important;color:white;box-shadow:none!important}
+#dynMask #dynBox.draft #drawGuest,#dynMask #dynBox.draft .signed+div #skipGuest{background:linear-gradient(#ffe5a1,#f4ad50)!important;color:#221708;border-color:#ffdf99}
+#dynMask #dynBox.draft button:disabled{opacity:.5;filter:grayscale(.65);cursor:default}
+#dynMask #dynBox.draft button:enabled:hover{filter:brightness(1.12)}
+@media(max-width:600px){
+.draftGrid{grid-template-columns:1fr;gap:10px}
+.dial{width:min(100%,34dvh,270px);min-width:min(206px,100%)}
+.draftList div{padding:3px 8px;font-size:13px}
+.draftList{gap:3px}
+#guestMsg{font-size:13px;margin-top:9px}
+}
+@media(prefers-reduced-motion:no-preference){
+.draft section,.draft .signed{animation:draftIn .25s ease-out}
+@keyframes draftIn{from{opacity:.3;transform:translateY(5px)}}
+}
 </style>
 <main id="dyn" hidden></main>
 <div id="dynMask" hidden><div id="dynBox"></div></div>
@@ -2081,6 +2110,15 @@ var team=[],game=null,filterPos='全部',filterBand=0,scrollY0=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 state.guests ||= {};
 state.medals ||= {};
+for(const g of Object.values(state.guests)){
+ g.used=Math.min(4,Math.max(0,Math.floor(+g.used||0)));
+ const total=g.used+Math.max(0,Math.floor(+g.left||0));
+ g.draws=Math.min(2,Math.max(Math.ceil(total/2),Math.floor(+g.draws||0)));
+ g.left=Math.min(total,2*g.draws)-g.used;
+}
+if(state.reward && (state.active||!victorious(state.reward.game)||
+ (state.reward.index==null?!pool().length:!state.guests[rivals[state.reward.index]?.n])))delete state.reward;
+if(raw)save();
 const ace=rivals.reduce((a,b)=>a.v>=b.v?a:b);
 const skill=data[ace.a.indexOf(Math.max(...ace.a))].name;
 const medal=ace.n+'·'+skill+'徽章';
@@ -2092,49 +2130,83 @@ function guests(resuming){
 function usePlayer(p){
  if(!p.guest){state.used[p.id]=(state.used[p.id]||0)+1;return}
  const g=state.guests[p.n];
+ if(!g||g.left<=0||g.used>=4)return;
  g.left--;g.used++;
  if(!g.left&&g.used>=4&&p.n===ace.n&&!state.medals[p.n]){
   state.medals[p.n]=true;return true
  }
 }
 function tag(p){
- return p.guest?'<small>PVE限定·剩余'+left(p)+'次 · 累计出场 '+state.guests[p.n].used+' 次</small>':''
+ return p.guest?'<small>已抽 '+state.guests[p.n].draws+'/2 · 剩余'+left(p)+'次 · 累计出场 '+state.guests[p.n].used+' 次</small>':''
+}
+
+function pool(){
+ return rivals.map((r,i)=>i).filter(i=>(state.guests[rivals[i].n]?.draws||0)<2)
+}
+function victorious(g){
+ return g?.win===true && g.rows?.length===4 && g.a>g.b
+}
+function pending(){
+ return !state.active && state.reward && state.reward.game===game && victorious(game)
 }
 function recruit(){
- const reward=state.reward,box=$('dynBox');
- const colors=['#17528a','#973e28','#14665e','#624387','#254067'];
- box.innerHTML='<section style="text-align:center"><h3 style="margin:0">败者招募转盘</h3><small>挑战成功 · 五人等概率 · 仅限一次</small>'+
- '<div style="color:#ffd166;font-size:24px;line-height:1">▼</div>'+
- '<svg id="guestWheel" viewBox="-150 -150 300 300" style="display:block;width:min(100%,36vh,320px);margin:auto">'+
- rivals.map((r,i)=>'<g transform="rotate('+72*i+')"><path d="M0 0 L-87 -119.75 A148 148 0 0 1 87 -119.75 Z" fill="'+colors[i]+'" stroke="#ffe1a3"/><text y="-105" text-anchor="middle" fill="white" font-size="15" font-weight="bold">'+r.n.split('·').pop()+'</text><text y="-79" text-anchor="middle" fill="#ffdf91" font-size="16">20%</text></g>').join('')+
- '<circle r="21" fill="#ff884c" stroke="#ffd166" stroke-width="4"/></svg>'+
- rivals.map((r,i)=>'<div style="display:flex;justify-content:space-between;align-items:center;font-size:15px;margin:5px 0"><span><b style="background:'+colors[i]+';padding:0 5px">'+pos[i]+'</b> '+r.n+'</span><b>20%</b></div>').join('')+
- '<small id="guestMsg" aria-live="polite">招募 +2 次，最多保留 4 次</small><div style="margin-top:14px"><button id="drawGuest">招募一次</button> <button id="skipGuest" class="ghost">跳过</button></div></section>';
- $('dynMask').hidden=false;box.scrollTop=0;
+ if(!pending())return;
+ const reward=state.reward,box=$('dynBox'),mask=$('dynMask');
+ const ids=reward.index!=null?(reward.pool||[0,1,2,3,4]):pool();
+ const count=ids.length,step=360/count,pct=+(100/count).toFixed(1)+'%';
+ const colors=['#225991','#783e45','#11675f','#534880','#27436a'];
+ const a= Math.PI/count,x=139*Math.sin(a),y=-139*Math.cos(a);
+ const arc=count===1?'<circle r="139"':`<path d="M0 0 L${-x} ${y} A139 139 0 0 1 ${x} ${y}Z"`;
+ box.classList.add('draft');
+ root.inert=true;
+ box.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="draftTitle">
+ <div class="ticket">VICTORY　 /　 DAL　2011</div>
+ <h3 id="draftTitle">败者招募转盘</h3>
+ <div class="draftGrid"><div class="dial">
+ <svg id="guestWheel" viewBox="-150 -150 300 300" aria-hidden="true">
+ <defs><linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fff4cb"/><stop offset=".45" stop-color="#ba772d"/><stop offset="1" stop-color="#ffdc81"/></linearGradient></defs>
+ <circle r="149" fill="url(#rim)"/><circle r="145" fill="#07172c"/>
+ ${ids.map((i,k)=>`<g transform="rotate(${step*k})">${arc} fill="${colors[i]}" stroke="#f7d798" stroke-width="1"/>
+ <g text-anchor="middle" font-weight="800" fill="white" transform="translate(0 -92) rotate(${step*k>90&&step*k<270?180:0})">
+ <text y="-3" font-size="17">${rivals[i].n.split('·').pop()}</text><text y="19" font-size="15" fill="#ffe299">${pct}</text></g></g>`).join('')}
+ ${Array.from({length:40},(_,k)=>`<circle cy="-143" r="1.2" fill="#fff1bb" transform="rotate(${9*k})"/>`).join('')}
+ <circle r="32" fill="#091932" stroke="url(#rim)" stroke-width="5"/>
+ <path fill="#ffd782" d="M0 -19L5 -6L19 -6L8 3L12 17L0 9L-12 17L-8 3L-19 -6L-5 -6Z"/></svg>
+ <svg class="needle" viewBox="0 0 36 44"><path d="M2 10L9 2H27L34 10L18 41Z" fill="#ff8846" stroke="#fff3c5" stroke-width="3"/><circle cx="18" cy="13" r="5" fill="#58271a"/></svg></div>
+ <div class="draftList">${ids.map(i=>`<div id="pickG${i}"><b style="background:${colors[i]}">${pos[i]}</b><span>${rivals[i].n}</span><strong>${pct}</strong></div>`).join('')}</div></div>
+ <div id="guestMsg" aria-live="polite">本场可招募 1 人 · 每次 +2 场<br>每人限抽 2 次，累计最多出场 4 次</div>
+ <div class="draftBtns"><button id="drawGuest">开始招募</button><button id="skipGuest">跳过</button></div></section>`;
+ mask.hidden=false;box.scrollTop=0;
  const wheel=$('guestWheel'),draw=$('drawGuest'),skip=$('skipGuest'),msg=$('guestMsg');
- function finish(){
-  if(state.reward!==reward)return;
-  delete state.reward;save();$('dynMask').hidden=true;render()
- }
+ const valid=()=>pending()&&state.reward===reward&&wheel.isConnected;
  function show(){
-  draw.hidden=true;skip.disabled=false;skip.textContent='继续结算';
-  msg.textContent=reward.message;
-  skip.scrollIntoView({block:'nearest'})
+  if(!valid())return;
+  const i=reward.index,n=rivals[i].n,g=state.guests[n];
+  $('pickG'+i).classList.add('chosen');
+  msg.classList.add('signed');
+  msg.textContent=n+' · 招募成功\n已抽 '+g.draws+'/2 次　剩余 '+g.left+' 场';
+  draw.disabled=true;draw.textContent='已招募';skip.disabled=false;skip.textContent='继续结算';
+  skip.focus({preventScroll:true})
  }
- skip.onclick=finish;
- if(reward.index!=null){wheel.style.transform='rotate('+(-72*reward.index)+'deg)';show();return}
+ skip.onclick=()=>{
+  if(!valid()||skip.disabled)return;
+  delete state.reward;save();mask.hidden=true;root.inert=false;box.classList.remove('draft');box.replaceChildren();render()
+ };
+ if(reward.index!=null){wheel.style.transform='rotate('+(-step*ids.indexOf(reward.index))+'deg)';show();return}
+ draw.focus({preventScroll:true});
  draw.onclick=()=>{
-  if(state.reward!==reward||reward.index!=null)return;
-  draw.disabled=skip.disabled=true;
-  const i=reward.index=Math.floor(Math.random()*5),n=rivals[i].n;
-  const g=state.guests[n] ||= {left:0,used:0};
-  const prev=g.left;g.left=Math.min(4,prev+2);
-  reward.message=n+' · '+(prev===4?'已满4次，本次不增加':prev?'续约 +'+(g.left-prev)+' 次':'已加入轮换')+' · PVE限定·剩余'+g.left+'次';
+  if(!valid()||draw.disabled||reward.index!=null)return;
+  const k=Math.floor(Math.random()*count),i=ids[k],n=rivals[i].n;
+  const g=state.guests[n] ||= {left:0,used:0,draws:0};
+  if(g.draws>=2)return;
+  draw.disabled=skip.disabled=true;draw.textContent='转动中…';
+  msg.textContent='正在招募 · '+count+' 人等概率\n本场仅可抽取一次';
+  reward.pool=ids;reward.index=i;g.draws++;g.left=2*g.draws-g.used;
   save();syncEntry();
-  const ms=reduceMotion?0:1900;
-  wheel.style.transition='transform '+ms+'ms cubic-bezier(.12,.7,.1,1)';
-  wheel.style.transform='rotate('+(1440-72*i)+'deg)';
-  setTimeout(show,ms+40)
+  const ms=reduceMotion?0:2300;
+  wheel.style.transition='transform '+ms+'ms cubic-bezier(.14,.65,.12,1)';
+  wheel.style.transform='rotate('+(1800-step*k)+'deg)';
+  setTimeout(show,ms+30)
  }
 }
 
@@ -2203,9 +2275,9 @@ function render(){
  $('leaveDal').onclick=leave;
  root.querySelectorAll('[data-foe]').forEach(function(b){
   b.onclick=function(){inspect(Number(b.getAttribute('data-foe')))}});
- if(state.reward){$('leaveDal').disabled=true;return recruit()}
+ if(pending()){$('leaveDal').disabled=true;return recruit()}
  if(game)return renderGame();
- $('stageDal').insertAdjacentHTML('beforebegin','<div class="box"><small>外援仅限 PVE · 开打时首发五人全部出场，所选外援各扣 1 次。<br>最高综评为当家球星，累计出场满 4 次且余次归零，永久觉醒最强属性徽章。<br>✦ '+medal+(state.medals[ace.n]?' · 已觉醒':' · 已出场 '+(state.guests[ace.n]?.used||0)+' 次')+'</small></div>');
+ $('stageDal').insertAdjacentHTML('beforebegin','<div class="box"><small>外援仅限 PVE，每人限抽 2 次，每次 +2 场。 开打时首发五人全部出场，所选外援各扣 1 次。<br>'+guests(true).filter(p=>!left(p)).map(p=>p.n+' · 剩余 0 次 · 已抽 '+state.guests[p.n].draws+'/2<br>').join('')+'最高综评为当家球星，累计出场满 4 次且余次归零，永久觉醒最强属性徽章。<br>✦ '+medal+(state.medals[ace.n]?' · 已觉醒':' · 已出场 '+(state.guests[ace.n]?.used||0)+' 次')+'</small></div>');
  var n=eligibleCount();
  if(n<5){
   $('stageDal').innerHTML='<div class="box"><h3>还差 '+(5-n)+' 人</h3>'+
@@ -2252,7 +2324,7 @@ function render(){
  $('startDal').onclick=startGame;
 }
 function startGame(){
- if(game||team.length!==5)return;
+ if(state.reward||state.active||game||team.length!==5)return;
  var all=candidates();
  var ok=team.every(function(p){return left(p)>0&&all.some(function(x){return x.id===p.id})});
  if(!ok||new Set(team.map(function(p){return p.id})).size!==5)return;
@@ -2293,7 +2365,8 @@ function play(k){
   var pts=game.stars[game.win?0:1];
   game.best=Math.max.apply(null,pts);
   game.mvp=(game.win?team:rivals)[pts.indexOf(game.best)].n;
-  if(game.win){state.win++;state.reward={game};}else state.loss++;
+  delete state.reward;
+  if(game.win){state.win++;if(victorious(game)&&pool().length)state.reward={game}}else state.loss++;
   state.last='上场 '+game.a+' : '+game.b+' · MVP '+game.mvp;
   state.active=null;
  }else{
