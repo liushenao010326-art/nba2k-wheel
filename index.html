@@ -390,7 +390,7 @@ dialog.oldModal{display:block;position:fixed;z-index:10000;top:5vh;left:0;right:
         <path d="M22 56 L3 14 Q22 -2 41 14 Z" fill="url(#pg)" stroke="#062e25" stroke-width="2" stroke-linejoin="round"/>
         <circle cx="22" cy="17" r="5" fill="#062e25"/>
       </svg>
-      <canvas id="wheel" width="600" height="600" role="img" aria-label="属性转盘"></canvas>
+      <canvas id="wheel" width="900" height="900" role="img" aria-label="属性转盘"></canvas>
       <div class="hub">
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <defs><radialGradient id="leather" cx=".32" cy=".22" r=".85"><stop stop-color="#ffa35e"/><stop offset=".7" stop-color="#fb6027"/><stop offset="1" stop-color="#ba3411"/></radialGradient><pattern id="grain" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#803210" opacity=".25"/></pattern></defs><circle cx="50" cy="50" r="50" fill="url(#leather)"/><circle cx="50" cy="50" r="50" fill="url(#grain)"/>
@@ -606,7 +606,7 @@ const order = [];        // 抽取顺序
 /* ---------- 绘制转盘 ---------- */
 function drawWheel(){
  const g=ctx,pi=Math.PI,tau=2*pi,arc=tau/data.length;
- g.save();g.scale(2/3,2/3);g.clearRect(0,0,900,900);g.translate(450,450);
+ g.save();g.clearRect(0,0,900,900);g.translate(450,450);
  function ring(r,color,w=0){g.beginPath();g.arc(0,0,r,0,tau);if(w){g.strokeStyle=color;g.lineWidth=w;g.stroke()}else{g.fillStyle=color;g.fill()}}
  ring(449,"#ebd3a1");ring(444,"#092f2a");ring(411,"#edc588",4);
  data.forEach(({name},i)=>{
